@@ -106,6 +106,28 @@ describe("durable rolling admission against real SQL",()=>{
     expect(count(database)).toBe(1);
   });
 
+  it.each([-1,30_000])("rejects a guarded insert when execution occurs %i ms from reservation",async offset=>{
+    const database=open();
+    const time=clock(database);
+    const {D1RateLimitRepository}=await import("@/lib/db/d1/repositories/rate-limits");
+    const input={keyHash:"a".repeat(43),userId:null,limit:1,windowSeconds:600,
+      writeWindow:{notBeforeMs:time.now,notAfterMs:time.now+30_000}};
+    const db:D1DatabaseLike={...database.db,prepare(sql){
+      const statement=database.db.prepare(sql);
+      const wrap=(bound:D1PreparedStatementLike):D1PreparedStatementLike=>({
+        bind:(...values)=>wrap(bound.bind(...values)),first:()=>bound.first(),all:()=>bound.all(),
+        async run(){
+          time.advance(offset);
+          try{return await bound.run();}finally{time.advance(-offset);}
+        },
+      });
+      return wrap(statement);
+    }};
+    await expect(new D1RateLimitRepository(db).consume(input)).rejects.toMatchObject({code:"ABUSE_STORAGE_UNAVAILABLE"});
+    expect(count(database)).toBe(0);
+    expect(await new D1RateLimitRepository(database.db).consume(input)).toEqual({allowed:true});
+  });
+
   it("isolates users, providers, resources, classes, and public IPv6 networks",async()=>{
     const database=open();seed(database);clock(database);
     const {enforceBudget}=await import("@/lib/abuse/guard");

@@ -178,6 +178,14 @@ updates and deletion also affect writes. See [D1 pricing](https://developers.clo
 These published limits are constraints to verify against hosted measurements,
 not a claim that the local fixtures meet Free capacity.
 
+## Initial guest metadata budget candidate
+
+Migration `0008_guest_metadata_budget.sql` adds two shared D1 counters. The guest policy reserves one row for a bootstrap or an approval and three for a source read, before the existing network, session and global admission writes. A later denial can leave part of the reservation unused. The full reservation stays charged.
+
+The bootstrap pool can burst to four rows and refills at 12 rows per hour. The source pool can burst to 16 and refills at 52 per hour. Bootstrap requests spend only bootstrap credits, so exhausting them leaves source credits available to guests who already have a session. Each reservation supplies a 30-second window that the rate insert checks against the D1 clock. Allowing for that window, the rolling hourly bound is 16 bootstrap rows plus 68 source rows. An hourly cleanup batch of 100 leaves 16 places for other rate rows. The intended signed-in workload still needs measurement against that allowance.
+
+Each pool stores its remaining credits and last update time. D1 also meters counter updates, rate-event indexes and reads on denied requests. An exhausted pool returns the ordinary rate-limit response. Missing storage or an expired write window blocks the corresponding write. The migration must be in place before guest access uses this policy. Production activation, catch-up after delayed cleanup and full request CPU still need evidence.
+
 ## Remaining release gates
 
 | Gate | Status | Required evidence |

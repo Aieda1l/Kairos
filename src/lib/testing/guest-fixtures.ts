@@ -27,6 +27,9 @@ export async function resetLocalGuestAdmission(request:Request):Promise<number|n
   }catch{return null;}finally{reader?.releaseLock();}
   const db=env.DB as D1DatabaseLike|undefined;if(!db)return null;
   // Includes disposable anonymous auth-initiation rows; all user-associated rows survive.
-  const result=await db.prepare("DELETE FROM abuse_rate_events WHERE user_id IS NULL").run();
+  const [result]=await db.batch([
+    db.prepare("DELETE FROM abuse_rate_events WHERE user_id IS NULL"),
+    db.prepare("DELETE FROM guest_metadata_budget"),
+  ]);
   return result.meta.changes??0;
 }

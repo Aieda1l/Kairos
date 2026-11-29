@@ -71,10 +71,13 @@ describe('guest session API',()=>{
     fetchImpl.mockRejectedValueOnce(new Error('secret upstream body'));await error(await handlers.start(request()),503,'GUEST_CHALLENGE_UNAVAILABLE');
     const before=fetchImpl.mock.calls.length;await error(await handlers.start(request({...body,turnstileToken:'x'.repeat(2049)})),403,'GUEST_CHALLENGE_FAILED');expect(fetchImpl.mock.calls).toHaveLength(before);
   });
-  it('never verifies a proof after admission denial or storage failure',async()=>{
-    const {handlers,fetchImpl,sqlite}=setup();for(let i=0;i<10;i++)expect((await handlers.start(request())).status).toBe(200);
+  it('never verifies a proof after the bootstrap budget is exhausted',async()=>{
+    const {handlers,fetchImpl}=setup();for(let i=0;i<4;i++)expect((await handlers.start(request())).status).toBe(200);
     fetchImpl.mockClear();const denied=await handlers.start(request());expect(denied.headers.get('retry-after')).toMatch(/^\d+$/);await error(denied,429,'RATE_LIMITED');expect(fetchImpl).not.toHaveBeenCalled();
-    sqlite.exec('DROP TABLE abuse_rate_events');await error(await handlers.start(request()),503,'SERVICE_UNAVAILABLE');expect(fetchImpl).not.toHaveBeenCalled();
+  });
+  it.each(['guest_metadata_budget','abuse_rate_events'])('never verifies a proof if %s is missing',async table=>{
+    const {handlers,fetchImpl,sqlite}=setup();
+    sqlite.exec(`DROP TABLE ${table}`);await error(await handlers.start(request()),503,'SERVICE_UNAVAILABLE');expect(fetchImpl).not.toHaveBeenCalled();
   });
   it('rejects Worker ingress and missing trusted addresses without proof calls',async()=>{
     const {handlers,fetchImpl}=setup();await error(await handlers.start(request(body,{'cf-worker':'untrusted'})),503,'SERVICE_UNAVAILABLE');

@@ -35,7 +35,7 @@ it.each([["GET","{}"],["PUT","{}"],["POST",'{"extra":true}'],["POST","[]"],["POS
 it("requires JSON content type before D1",async()=>{
   expect((await POST(request(undefined,{"content-type":"text/plain"}))).status).toBe(404);expect(access).not.toHaveBeenCalled();
 });
-it("deletes only anonymous admission rows, including synthetic auth history, preserving all user and session state",async()=>{
+it("clears the aggregate budget and anonymous admission rows while preserving user and session state",async()=>{
   database.sqlite.exec("INSERT INTO users (id,name,email) VALUES ('protected','Protected','p@example.test')");
   database.sqlite.exec("INSERT INTO sessions (id,sessionToken,userId,expires) VALUES ('session','protected-session','protected','2099-01-01')");
   database.sqlite.exec("INSERT INTO accounts (id,userId,type,provider,providerAccountId) VALUES ('account','protected','oauth','google','protected-provider')");
@@ -46,11 +46,12 @@ it("deletes only anonymous admission rows, including synthetic auth history, pre
   database.sqlite.exec("INSERT INTO operation_locks VALUES ('protected','source:canvas','protected-owner','uncertain',0,0,0)");
   database.sqlite.exec("INSERT INTO sync_all_runs VALUES ('protected','protected-run',9999999999999,'[]')");
   database.sqlite.exec("INSERT INTO abuse_rate_events (event_id,key_hash,user_id,admitted_at_ms,purge_after_ms) VALUES ('guest','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',NULL,1,600001),('auth','BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',NULL,2,600002),('account','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','protected',3,600003)");
+  database.sqlite.exec("INSERT INTO guest_metadata_budget VALUES ('bootstrap', 3600, 1), ('source', 3600, 1)");
   const before=database.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {name:string}[];
-  const protectedTables=before.map(t=>t.name).filter(t=>t!=="abuse_rate_events");
+  const protectedTables=before.map(t=>t.name).filter(t=>!["abuse_rate_events","guest_metadata_budget"].includes(t));
   const rows=()=>protectedTables.map(t=>database.sqlite.prepare('SELECT * FROM "'+t+'"').all());const state=rows();
   const result=await POST(request());expect(result.status).toBe(200);expect(await result.json()).toEqual({ok:true,deletedCount:2});
-  expect(database.sqlite.prepare("SELECT event_id,user_id FROM abuse_rate_events").all()).toEqual([{event_id:"account",user_id:"protected"}]);expect(rows()).toEqual(state);expect(result.headers.get("set-cookie")).toBeNull();
+  expect(database.sqlite.prepare("SELECT event_id,user_id FROM abuse_rate_events").all()).toEqual([{event_id:"account",user_id:"protected"}]);expect(database.sqlite.prepare("SELECT * FROM guest_metadata_budget").all()).toEqual([]);expect(rows()).toEqual(state);expect(result.headers.get("set-cookie")).toBeNull();
 });
 it("allows a missing Host hint with an exact actual URL and Origin, but never enables a missing fixture flag",async()=>{
   expect((await POST(request())).status).toBe(200);delete worker.env.E2E_FIXTURES;access.mockClear();expect((await POST(request())).status).toBe(404);expect(access).not.toHaveBeenCalled();

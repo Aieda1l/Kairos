@@ -48,15 +48,18 @@ export async function sourceIdentity(root, inputs) {
 
 const measuredDatabaseEntry = `
 function measuredDatabase(db) {
- const stats = {statements:0, admissionStatements:0, admissionReadStatements:0, admissionWriteStatements:0, admissionRowsRead:0, admissionRowsWritten:0, readStatements:0, writeStatements:0, changes:0, protectedWriteStatements:0, accountStatements:0, rowsRead:0, rowsWritten:0, missingRowsRead:0, missingRowsWritten:0};
+ const stats = {statements:0, admissionStatements:0, admissionReadStatements:0, admissionWriteStatements:0, admissionRowsRead:0, admissionRowsWritten:0, aggregateChanges:0, readStatements:0, writeStatements:0, changes:0, protectedWriteStatements:0, accountStatements:0, rowsRead:0, rowsWritten:0, missingRowsRead:0, missingRowsWritten:0};
  const count=(sql,r)=>{
-  stats.statements++; if(sql.includes('abuse_rate_events')) stats.admissionStatements++;
-  if(!sql.includes('abuse_rate_events')&&!sql.includes('abuse_controls'))stats.accountStatements++;
+  const admission=/\\b(?:abuse_rate_events|guest_metadata_budget)\\b/.test(sql);
+  stats.statements++; if(admission) stats.admissionStatements++;
+  if(!admission&&!sql.includes('abuse_controls'))stats.accountStatements++;
   const write=/\\b(?:INSERT|UPDATE|DELETE)\\b/i.test(sql);
-  if(sql.includes('abuse_rate_events')){stats[write?'admissionWriteStatements':'admissionReadStatements']++;stats.admissionRowsRead+=r.meta?.rows_read??0;stats.admissionRowsWritten+=r.meta?.rows_written??0;}
+  if(admission){stats[write?'admissionWriteStatements':'admissionReadStatements']++;stats.admissionRowsRead+=r.meta?.rows_read??0;stats.admissionRowsWritten+=r.meta?.rows_written??0;}
   stats[write?'writeStatements':'readStatements']++;
-  if(write&&!sql.includes('abuse_rate_events'))stats.protectedWriteStatements++;
-  stats.changes+=r.meta?.changes??0;
+  if(write&&!admission)stats.protectedWriteStatements++;
+  const changes=r.meta?.changes??0;
+  stats.changes+=changes;
+  if (/\\bguest_metadata_budget\\b/.test(sql)) stats.aggregateChanges+=changes;
   for(const [field,meta,missing] of [['rowsRead','rows_read','missingRowsRead'],['rowsWritten','rows_written','missingRowsWritten']]){
    if(typeof r.meta?.[meta]==='number')stats[field]+=r.meta[meta];else stats[missing]++;
   }
