@@ -29,7 +29,7 @@ function check(name, condition, details = {}) {
   assert(condition, name);
 }
 function sumMetrics(metrics) {
-  const keys = ['statements', 'admissionStatements', 'admissionReadStatements', 'admissionWriteStatements', 'admissionRowsRead', 'admissionRowsWritten', 'readStatements', 'writeStatements', 'changes', 'protectedWriteStatements', 'accountStatements', 'rowsRead', 'rowsWritten', 'missingRowsRead', 'missingRowsWritten', 'requests', 'bodyWithoutLength'];
+  const keys = ['statements', 'admissionStatements', 'admissionReadStatements', 'admissionWriteStatements', 'admissionRowsRead', 'admissionRowsWritten', 'aggregateChanges', 'readStatements', 'writeStatements', 'changes', 'protectedWriteStatements', 'accountStatements', 'rowsRead', 'rowsWritten', 'missingRowsRead', 'missingRowsWritten', 'requests', 'bodyWithoutLength'];
   return Object.fromEntries(keys.map(key => [key, metrics.reduce((sum, m) => sum + (m[key] ?? 0), 0)]));
 }
 async function snapshot(db, observerMetrics) {
@@ -74,8 +74,14 @@ async function startPhase(name, scripts) {
   }
   const observerMetrics = [];
   const phase = {name, mf, db, fixture: await mf.getWorker('fixture'),
-    before: await snapshot(db, observerMetrics), metrics: [], started: Date.now(), migrationMetrics, observerMetrics};
+    before: await snapshot(db, observerMetrics), metrics: [], started: Date.now(), migrationMetrics, observerMetrics, fixtureBudgetResets: []};
   return phase;
+}
+async function refillFixtureBudget(phase, pool = 'source') {
+  // These synthetic batches exercise independent fences with the production gate
+  // intact. Refills run through the local driver only, after all requests settle.
+  const result = await phase.db.prepare('DELETE FROM guest_metadata_budget WHERE pool = ?').bind(pool).run();
+  phase.fixtureBudgetResets.push({pool, meta: result.meta});
 }
 async function finishPhase(phase) {
   const after = await snapshot(phase.db, phase.observerMetrics);
@@ -91,7 +97,7 @@ async function finishPhase(phase) {
   let protectedChanges = 0;
   const proof = {};
   for (const table of Object.keys(expected)) {
-    if (table === 'abuse_rate_events') continue;
+    if (table === 'abuse_rate_events' || table === 'guest_metadata_budget') continue;
     expected[table].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
     const same = hash(expected[table]) === hash(after[table]);
     if (!same) protectedChanges++;
@@ -99,19 +105,27 @@ async function finishPhase(phase) {
       beforeSha256: hash(phase.before[table]), expectedSha256: hash(expected[table]), afterSha256: hash(after[table]), matchesExpected: same};
   }
   const rates = after.abuse_rate_events;
+  const budget = after.guest_metadata_budget;
+  const poolCapacity = {bootstrap: 14400, source: 57600};
+  check(phase.name + ': budget contains only the two aggregate pools', budget.length === 2
+    && new Set(budget.map(row => row.pool)).size === 2
+    && budget.every(row => Object.keys(row).sort().join(',') === 'credits,pool,updated_at_seconds'
+      && Object.hasOwn(poolCapacity, row.pool) && Number.isSafeInteger(row.credits)
+      && row.credits >= 0 && row.credits <= poolCapacity[row.pool]
+      && Number.isSafeInteger(row.updated_at_seconds) && row.updated_at_seconds >= 0));
   check(phase.name + ': only declared anonymous admission rows written', rates.every(row => row.user_id === null
     && /^[A-Za-z0-9_-]{43}$/.test(row.key_hash) && Number.isSafeInteger(row.admitted_at_ms) && row.purge_after_ms - row.admitted_at_ms === 3600000));
   check(phase.name + ': protected full table snapshots unchanged except exact fixture controls', protectedChanges === 0);
   check(phase.name + ': sealed outbound destinations', stats.unexpectedAttempts === 0 && deny.attempts === 0);
   if (phase.name === 'concurrent-near-cap') check('concurrent fixture bytes independently bounded', stats.fixtureBytes === 6 * 2097088,
-    {aggregateFixtureBytes: stats.fixtureBytes, perReadFixtureBytes: 2097088, concurrency: 6});
+    {aggregateFixtureBytes: stats.fixtureBytes, perReadFixtureBytes: 2097088, concurrency: 3, batches: 2});
   const metrics = sumMetrics(phase.metrics);
   check(phase.name + ': no account lookups', metrics.accountStatements === 0);
-  check(phase.name + ': guest writes only admission SQL', metrics.protectedWriteStatements === 0 && metrics.changes === rates.length);
+  check(phase.name + ': guest writes only admission SQL', metrics.protectedWriteStatements === 0 && metrics.changes === rates.length + metrics.aggregateChanges);
   report.phases.push({name: phase.name, elapsedMs: Date.now() - phase.started, d1: metrics, rateRows: rates.length,
     nativeD1MetaQualification: 'Local Miniflare metadata only, not deployed billing; missing counters counted separately. Statement counts include attempted INSERTs that deny.',
     fixtureBytesQualification: 'Generated synthetic upstream bytes (plus emitted stall bytes), not proof all bytes were consumed by the app.',
-    snapshotProof: proof, fixture: stats, rejectingSinkAttempts: deny.attempts, fixtureMigration: {statements: phase.migrationMetrics.length, meta: phase.migrationMetrics},
+    snapshotProof: proof, fixtureBudgetResets: phase.fixtureBudgetResets, fixture: stats, rejectingSinkAttempts: deny.attempts, fixtureMigration: {statements: phase.migrationMetrics.length, meta: phase.migrationMetrics},
     observerD1: {statements: phase.observerMetrics.length, meta: phase.observerMetrics, productionBilling: null},
     inaccessibleInternalTables: ['sqlite_*', '_cf_METADATA', '_cf_KV'], snapshotScope: 'All application tables, including abuse_controls; no control exclusion.'});
   report.protectedRowsWritten = (report.protectedRowsWritten ?? 0) + protectedChanges;
@@ -151,7 +165,7 @@ function safeResult(result) {
 }
 
 try {
-  report.source = await sourceIdentity(root, ['scripts/verify-workerd-guest-sources.mjs', 'tests/helpers/guest-workerd-fixtures.mjs', 'src/app/api/guest/session/route.ts', 'src/app/api/guest/session/end/route.ts', 'src/app/api/guest/sources/canvas/feed/route.ts', 'src/app/api/guest/sources/ed/courses/route.ts', 'src/app/api/guest/sources/ed/lessons/route.ts', 'vite.config.ts', 'wrangler.jsonc', 'dist/server/index.js']);
+  report.source = await sourceIdentity(root, ['scripts/verify-workerd-guest-sources.mjs', 'tests/helpers/guest-workerd-fixtures.mjs', 'migrations/0008_guest_metadata_budget.sql', 'src/lib/guest/server/metadata-budget.ts', 'src/app/api/guest/session/route.ts', 'src/app/api/guest/session/end/route.ts', 'src/app/api/guest/sources/canvas/feed/route.ts', 'src/app/api/guest/sources/ed/courses/route.ts', 'src/app/api/guest/sources/ed/lessons/route.ts', 'vite.config.ts', 'wrangler.jsonc', 'dist/server/index.js']);
   const bundle = async contents => (await build({stdin: {contents, resolveDir: root, sourcefile: 'guest-native-probe.ts', loader: 'ts'},
     bundle: true, write: false, format: 'esm', platform: 'browser', external: ['node:*', 'cloudflare:workers'], logLevel: 'silent', plugins: [emptyServerOnly]})).outputFiles[0].text;
   const scripts = {app: await bundle(guestWorkerEntry), fixture: await bundle(fixtureWorkerEntry)};
@@ -187,7 +201,7 @@ try {
    const metrics=sumMetrics(calls.map(x=>x.metrics));compiledPhase.metrics.push(...calls.map(x=>x.metrics));
    check(currentCase+' registered and composed',calls.every(x=>x.status===200),{physicalCalls:calls.length});
    const networkAfter=await (await compiledPhase.fixture.fetch('http://fixture.invalid/stats')).json();const providerRequests=networkAfter.providerRequests-networkBefore.providerRequests,challengeRequests=networkAfter.challengeRequests-networkBefore.challengeRequests;
-   check(currentCase+' only expected anonymous admission SQL',metrics.accountStatements===0&&metrics.protectedWriteStatements===0&&metrics.admissionWriteStatements===(member?4:1),{metrics});
+   check(currentCase+' only expected anonymous admission SQL',metrics.accountStatements===0&&metrics.protectedWriteStatements===0&&metrics.admissionWriteStatements===(member?6:2),{metrics});
    check(currentCase+' actual fixed upstream request',providerRequests===(member?1:0)&&challengeRequests===(member?0:1),{providerRequests,challengeRequests});
    check(currentCase+' validated source result',payload.ok===true&&payload.schemaVersion===1&&payload.requestId===fixtureRequestId&&(!member||payload[member]?.length===1));
    const schema=member==='assignments'?schemas.guestCanvasFeedResponseSchema:member==='courses'?schemas.guestEdCoursesResponseSchema:member==='lessons'?schemas.guestEdLessonsResponseSchema:schemas.guestSessionResponseSchema;
@@ -223,6 +237,7 @@ try {
   ];
   for (const [path, mode, status, code, requests, count] of cases) {
     currentCase = path + ':' + mode;
+    await refillFixtureBudget(transport);
     await configure(transport, mode);
     const result = await invoke(transport, path, {cookie,serverDeadlineProbe:mode==='stalled'});
     check(currentCase, result.status === status && result.code === code && result.metrics.requests === requests
@@ -232,6 +247,7 @@ try {
   }
   for (const [path, mode] of [['/canvas', 'version'], ['/lessons', 'pause']]) {
     currentCase = path + ':' + mode;
+    await refillFixtureBudget(transport);
     await configure(transport, mode);
     const result = await invoke(transport, path, {cookie});
     check(currentCase, result.status === 503 && result.code === 'SERVICE_UNAVAILABLE' && result.metrics.requests === 1, safeResult(result));
@@ -246,53 +262,71 @@ try {
   await configure(nearCap, 'near-cap');
   currentCase = 'bounded concurrent near-cap burst';
   const burstStart = performance.now();
-  const burst = await Promise.all(['/canvas', '/canvas', '/courses', '/courses', '/lessons', '/lessons'].map((path, i) => invoke(nearCap, path, {cookie: nearCookie, worker: i % 2})));
-  check(currentCase, burst.every((r, i) => r.status === 200 && r.count === [2000, 2000, 500, 500, 1000, 1000][i] && r.metrics.requests === 1),
-    {concurrency: 6, services: 2, fixtureCounts: {canvasAssignmentsPerRead: 2000, edCoursesPerRead: 500, edRawLessonsPerRead: 2000, edVisibleLessonsPerRead: 1000},
+  const readBatch = () => Promise.all(['/canvas', '/courses', '/lessons'].map((path, i) => invoke(nearCap, path, {cookie: nearCookie, worker: i % 2})));
+  const firstBatch = await readBatch();
+  await refillFixtureBudget(nearCap);
+  const burst = [...firstBatch, ...await readBatch()];
+  check(currentCase, burst.every((r, i) => r.status === 200 && r.count === [2000, 500, 1000, 2000, 500, 1000][i] && r.metrics.requests === 1),
+    {concurrency: 3, batches: 2, services: 2, fixtureCounts: {canvasAssignmentsPerRead: 2000, edCoursesPerRead: 500, edRawLessonsPerRead: 2000, edVisibleLessonsPerRead: 1000},
       elapsedMs: performance.now() - burstStart, outputBytes: burst.reduce((sum, r) => sum + r.outputBytes, 0), calls: burst.map(safeResult)});
   await finishPhase(nearCap);
 
   const contention = await startPhase('independent-service-contention', scripts);
   const contentionCookie = await session(contention);
   await configure(contention, 'empty');
-  currentCase = 'default session admission across independent services';
+  currentCase = 'weighted budget shared by independent services';
   const contested = await Promise.all(Array.from({length: 40}, (_, i) => invoke(contention, '/canvas', {cookie: contentionCookie, worker: i % 2})));
-  const accepted = contested.filter(r => r.status === 200), denied = contested.filter(r => r.status === 429);
-  check(currentCase, accepted.length === 30 && denied.length === 10 && denied.every(r => r.metrics.requests === 0),
-    {concurrency: 40, services: 2, admitted: accepted.length, denied: denied.length, admittedD1: sumMetrics(accepted.map(r => r.metrics)), deniedD1: sumMetrics(denied.map(r => r.metrics))});
+  const relayed = contested.filter(r => r.httpStatuses?.[0] === 200);
+  const denied = contested.filter(r => r.httpStatuses?.[0] === 429);
+  // Read and approval share the same budget. Approvals may spend some credits
+  // while other reads are still reserving, so assert the weighted total.
+  const completed = relayed.filter(r => r.status === 200).length;
+  check(currentCase, relayed.length >= 4 && relayed.length <= 5 && 3 * relayed.length + completed <= 16
+    && relayed.length + denied.length === 40 && denied.every(r => r.metrics.requests === 0 && r.metrics.changes === 0),
+    {concurrency: 40, services: 2, relayed: relayed.length, completed, denied: denied.length, deniedD1: sumMetrics(denied.map(r => r.metrics))});
   await finishPhase(contention);
 
-  const capacity = await startPhase('distributed-bootstrap-and-global-denial', scripts);
+  const capacity = await startPhase('distributed-bootstrap', scripts);
   await configure(capacity, 'empty');
-  currentCase = 'distributed bootstrap independent of upstream global budget';
-  // Distributed networks exercise the real default bootstrap budget, not a tuned cap.
-  const sessions = await Promise.all(Array.from({length: 64}, async (_, i) => ({cookie: await session(capacity, {network: `198.51.100.${i + 1}`, worker: i % 2}), network: `198.51.100.${i + 1}`, worker: i % 2})));
-  check(currentCase, sessions.length === 64, {concurrency: 64, bootstrapCount: 64, d1: sumMetrics(capacity.metrics)});
-  currentCase = 'concurrent raw burst saturates shared global pool before approval';
-  const reads = await Promise.all(sessions.map(options => invoke(capacity, '/canvas', options)));
-  check(currentCase, reads.filter(r=>r.httpStatuses?.[0]===200).length===60 && reads.filter(r=>r.httpStatuses?.[0]===429).length===4 && reads.every(r=>r.status===429),
-    {concurrency:64,rawRelaysAdmitted:reads.filter(r=>r.httpStatuses?.[0]===200).length,rawRelaysDenied:reads.filter(r=>r.httpStatuses?.[0]===429).length,approvalsDenied:reads.filter(r=>r.errorStage==='approval').length,completedSources:reads.filter(r=>r.status===200).length,qualification:'Concurrent raw admissions can fill the shared pool before any approval; no client data is accepted from approval denial.',
-      admittedD1: sumMetrics(reads.filter(r => r.status === 200).map(r => r.metrics)), deniedD1: sumMetrics(reads.filter(r => r.status === 429).map(r => r.metrics))});
-  currentCase = 'global denial retains prior network and session charges';
-  const beforeDenial = await capacity.db.prepare('SELECT COUNT(*) AS n FROM abuse_rate_events').all();
-  const denial = await invoke(capacity, '/canvas', sessions[0]);
-  const afterDenial = await capacity.db.prepare('SELECT COUNT(*) AS n FROM abuse_rate_events').all();
-  capacity.observerMetrics.push(beforeDenial.meta, afterDenial.meta);
-  report.deniedTraffic = {admittedEvents: afterDenial.results[0].n - beforeDenial.results[0].n, upstreamRequests: denial.metrics.requests, status: denial.status, d1: denial.metrics};
-  check(currentCase, denial.status === 429 && report.deniedTraffic.admittedEvents === 2 && report.deniedTraffic.upstreamRequests === 0, report.deniedTraffic);
-  // A bootstrap denial has its own query cost and must not call Siteverify.
+  currentCase = 'distributed bootstrap shares the bootstrap pool';
+  const distributed = await Promise.all(Array.from({length: 24}, (_, i) => invoke(capacity, '/session', {
+    network: `198.51.100.${i + 1}`, worker: i % 2,
+  })));
+  check(currentCase, distributed.filter(r => r.status === 200 && r.metrics.aggregateChanges === 1).length === 4
+    && distributed.filter(r => r.status === 429 && r.metrics.requests === 0 && r.metrics.changes === 0).length === 20,
+    {concurrency: 24, d1: sumMetrics(capacity.metrics)});
+  const verifiedIndex = distributed.findIndex(r => r.status === 200);
+  const stillVerified = await invoke(capacity, '/canvas', {
+    cookie: distributed[verifiedIndex].cookie, network: `198.51.100.${verifiedIndex + 1}`,
+  });
+  check('exhausted bootstrap leaves the verified source pool available', stillVerified.status === 200
+    && stillVerified.metrics.requests === 1 && stillVerified.metrics.aggregateChanges === 2);
   const bootstraps = [];
-  for (let i = 0; i < 10; i++) bootstraps.push(await invoke(capacity, '/session', {network: '198.51.100.1', worker: i % 2}));
-  check('bootstrap network cap denies before challenge', bootstraps.filter(r => r.status === 200).length === 9
-    && bootstraps.at(-1).status === 429 && bootstraps.at(-1).metrics.requests === 0,
-    {accepted: 9, denied: 1, acceptedD1: sumMetrics(bootstraps.slice(0, 9).map(r => r.metrics)), deniedD1: bootstraps.at(-1).metrics});
+  for (let i = 0; i < 10; i++) {
+    if (i % 4 === 0) await refillFixtureBudget(capacity, 'bootstrap');
+    bootstraps.push(await invoke(capacity, '/session', {network: '203.0.113.1', worker: i % 2}));
+  }
+  check('bootstrap network cap denies before challenge', bootstraps.filter(r => r.status === 200).length === 10,
+    {accepted: 10, acceptedD1: sumMetrics(bootstraps.map(r => r.metrics))});
+  const bootstrapDenial = await invoke(capacity, '/session', {network: '203.0.113.1'});
+  check('next bootstrap over the network cap skips challenge', bootstrapDenial.status === 429 && bootstrapDenial.metrics.requests === 0);
   await finishPhase(capacity);
 
   const paired = await startPhase('sequential-paired-global-ceiling',scripts);
   await configure(paired,'empty');
   const pairedResults=[];
-  for(let i=0;i<31;i++){const options={network:'203.0.113.'+(i+1),worker:i%2};const cookie=await session(paired,options);pairedResults.push(await invoke(paired,'/canvas',{...options,cookie}));}
-  check('thirty paired source reads share sixty global claims',pairedResults.slice(0,30).every(r=>r.status===200&&r.physicalRequests===2)&&pairedResults.at(-1).status===429,{completed:pairedResults.filter(r=>r.status===200).length,denied:pairedResults.filter(r=>r.status===429).length});
+  for(let i=0;i<30;i++){if(i%4===0){await refillFixtureBudget(paired);await refillFixtureBudget(paired,'bootstrap');}const options={network:'203.0.113.'+(i+1),worker:i%2};const cookie=await session(paired,options);pairedResults.push(await invoke(paired,'/canvas',{...options,cookie}));}
+  check('thirty paired source reads share sixty global claims',pairedResults.slice(0,30).every(r=>r.status===200&&r.physicalRequests===2),{completed:pairedResults.filter(r=>r.status===200).length,denied:pairedResults.filter(r=>r.status===429).length});
+  await refillFixtureBudget(paired);
+  const deniedNetwork = {network:'203.0.113.31'};
+  const deniedCookie = await session(paired, deniedNetwork);
+  currentCase = 'global denial retains prior network and session charges';
+  const beforeDenial = await paired.db.prepare('SELECT COUNT(*) AS n FROM abuse_rate_events').all();
+  const denial = await invoke(paired, '/canvas', {...deniedNetwork, cookie: deniedCookie});
+  const afterDenial = await paired.db.prepare('SELECT COUNT(*) AS n FROM abuse_rate_events').all();
+  paired.observerMetrics.push(beforeDenial.meta, afterDenial.meta);
+  report.deniedTraffic = {admittedEvents: afterDenial.results[0].n - beforeDenial.results[0].n, upstreamRequests: denial.metrics.requests, status: denial.status, d1: denial.metrics};
+  check(currentCase, denial.status === 429 && report.deniedTraffic.admittedEvents === 2 && report.deniedTraffic.upstreamRequests === 0, report.deniedTraffic);
   await finishPhase(paired);
 
   assert.equal(report.externalRequests, 0);

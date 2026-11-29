@@ -1,8 +1,9 @@
 import 'server-only';
 import {hashRateKey,normalizeClientNetwork} from '@/lib/abuse/keys';
 import {AbuseSubjectError,RateLimitedError} from '@/lib/abuse/types';
-import {D1RateLimitRepository} from '@/lib/db/d1/repositories/rate-limits';
+import {D1RateLimitRepository,type RateLimitWriteWindow} from '@/lib/db/d1/repositories/rate-limits';
 import * as limits from '../limits';
+import {reserveGuestMetadataUnits} from './metadata-budget';
 import type {GuestPolicy,GuestRateSubject,GuestServerRuntime} from './types';
 
 export function defaultGuestPolicy():GuestPolicy {
@@ -27,20 +28,30 @@ export function guestRateKeyParts(subject:GuestRateSubject):string[] {
     default:throw new AbuseSubjectError();
   }
 }
-async function consume(runtime:GuestServerRuntime,subject:GuestRateSubject,budget:GuestPolicy[keyof GuestPolicy],check:()=>void=()=>{}):Promise<void> {
-  const keyHash=await hashRateKey(runtime.hmacKey,guestRateKeyParts(subject));
-  check();const decision=await new D1RateLimitRepository(runtime.db).consume({keyHash,userId:null,...budget});
-  check();if(!decision.allowed)throw new RateLimitedError(decision.retryAfterSeconds);
+async function consume(runtime:GuestServerRuntime,keyParts:string[],budget:GuestPolicy[keyof GuestPolicy],writeWindow:RateLimitWriteWindow,check:()=>void=()=>{}):Promise<void> {
+  check();
+  const keyHash=await hashRateKey(runtime.hmacKey,keyParts);
+  check();
+  const decision=await new D1RateLimitRepository(runtime.db).consume({keyHash,userId:null,...budget,writeWindow});
+  check();
+  if(!decision.allowed)throw new RateLimitedError(decision.retryAfterSeconds);
 }
-export function enforceGuestBootstrapAdmission(runtime:GuestServerRuntime,network:string):Promise<void> {
-  return consume(runtime,{class:'bootstrap-network',network},runtime.guestPolicy.bootstrapNetwork);
+export async function enforceGuestBootstrapAdmission(runtime:GuestServerRuntime,network:string):Promise<void> {
+  const keyParts=guestRateKeyParts({class:'bootstrap-network',network});
+  const writeWindow=await reserveGuestMetadataUnits(runtime.db,'bootstrap',1);
+  await consume(runtime,keyParts,runtime.guestPolicy.bootstrapNetwork,writeWindow);
 }
 export async function enforceGuestReadAdmission(runtime:GuestServerRuntime,{network,sessionId,check=()=>{}}:{network:string;sessionId:string;check?:()=>void}):Promise<void> {
-  await consume(runtime,{class:'read-network',network},runtime.guestPolicy.readNetwork,check);
-  check();await consume(runtime,{class:'read-session',sessionId},runtime.guestPolicy.readSession,check);
-  check();await consume(runtime,{class:'read-global'},runtime.guestPolicy.readGlobal,check);
+  const networkKey=guestRateKeyParts({class:'read-network',network});
+  const sessionKey=guestRateKeyParts({class:'read-session',sessionId});
   check();
+  const writeWindow=await reserveGuestMetadataUnits(runtime.db,'source',3);
+  await consume(runtime,networkKey,runtime.guestPolicy.readNetwork,writeWindow,check);
+  await consume(runtime,sessionKey,runtime.guestPolicy.readSession,writeWindow,check);
+  await consume(runtime,guestRateKeyParts({class:'read-global'}),runtime.guestPolicy.readGlobal,writeWindow,check);
 }
-export function enforceGuestApprovalAdmission(runtime:GuestServerRuntime,check:()=>void=()=>{}):Promise<void> {
-  return consume(runtime,{class:'read-global'},runtime.guestPolicy.readGlobal,check);
+export async function enforceGuestApprovalAdmission(runtime:GuestServerRuntime,check:()=>void=()=>{}):Promise<void> {
+  check();
+  const writeWindow=await reserveGuestMetadataUnits(runtime.db,'source',1);
+  await consume(runtime,guestRateKeyParts({class:'read-global'}),runtime.guestPolicy.readGlobal,writeWindow,check);
 }

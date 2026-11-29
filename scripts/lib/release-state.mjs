@@ -3,12 +3,20 @@ const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export const approvedMigrations=Object.freeze([
  '0001_auth.sql','0002_kairos_tenant_schema.sql','0003_identity_token_minimization.sql',
  '0004_onboarding_state.sql','0005_abuse_controls.sql','0006_bridge_ownership.sql','0007_provider_admission.sql',
+ '0008_guest_metadata_budget.sql',
 ]);
 const requiredSecrets=['AUTH_SECRET','AUTH_GOOGLE_ID','AUTH_GOOGLE_SECRET',
  'AUTH_MICROSOFT_ENTRA_ID_ID','AUTH_MICROSOFT_ENTRA_ID_SECRET','GOOGLE_CALENDAR_CLIENT_ID',
  'GOOGLE_CALENDAR_CLIENT_SECRET','MICROSOFT_CALENDAR_CLIENT_ID','MICROSOFT_CALENDAR_CLIENT_SECRET',
  'MICROSOFT_CALENDAR_TENANT','KAIROS_CREDENTIAL_KEY_V1','KAIROS_TURNSTILE_SITE_KEY',
  'KAIROS_TURNSTILE_SECRET_KEY','KAIROS_ABUSE_KEY_V1'];
+
+export function acceptsReleaseMigrationHistory(phase,names){
+ const matches=expected=>JSON.stringify(names)===JSON.stringify(expected);
+ if(phase==='migrated')return matches(approvedMigrations);
+ if(phase!=='baseline'&&phase!=='staged')return false;
+ return matches(approvedMigrations.slice(0,3))||matches(approvedMigrations.slice(0,7))||matches(approvedMigrations);
+}
 
 export function assertVersionConfiguration(version,{versionId,sha,databaseId}){
  const runtime=version?.resources?.script_runtime,bindings=version?.resources?.bindings;
@@ -63,8 +71,7 @@ export async function verifyReleaseState({phase,env,fetchImpl=fetch}){
   ||observability?.logs?.persist===true||observability?.traces?.enabled===true||observability?.traces?.persist===true)throw denied();
  if(!Array.isArray(migrations)||migrations.length!==1||migrations[0]?.success!==true||!Array.isArray(migrations[0].results)
   ||migrations[0].meta?.rows_written!==0)throw denied();
- const expected=phase==='migrated'?approvedMigrations:approvedMigrations.slice(0,3);
- if(JSON.stringify(migrations[0].results.map(row=>row.name))!==JSON.stringify(expected))throw denied();
+ if(!acceptsReleaseMigrationHistory(phase,migrations[0].results.map(row=>row.name)))throw denied();
  if(phase!=='baseline')assertVersionConfiguration(version,{versionId,sha,databaseId:database});
  if(phase==='baseline'&&!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(subdomain?.subdomain??''))throw denied();
  return {workersSubdomain:subdomain?.subdomain};

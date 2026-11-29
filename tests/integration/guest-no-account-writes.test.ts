@@ -17,7 +17,7 @@ it('anonymous source reads persist only admission metadata',async()=>{
   try{
     const env={DB:database.db,E2E_FIXTURES:'1',KAIROS_GUEST_ENABLED:'true',KAIROS_APP_URL:'http://127.0.0.1:3000',KAIROS_LOCAL_AUTH:'loopback',KAIROS_ABUSE_TRUSTED_INGRESS:'loopback',KAIROS_ABUSE_KEY_V1:Buffer.alloc(32,1).toString('base64url'),KAIROS_TURNSTILE_SITE_KEY:'synthetic-site',KAIROS_TURNSTILE_SECRET_KEY:'synthetic-secret'};
     bindings.env=env;
-    const tables=(database.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name<>'abuse_rate_events' AND name<>'_cf_KV' ORDER BY name").all() as {name:string}[]).map(row=>row.name);
+    const tables=(database.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT IN ('abuse_rate_events','guest_metadata_budget','_cf_KV') ORDER BY name").all() as {name:string}[]).map(row=>row.name);
     const snapshot=()=>Object.fromEntries(tables.map(name=>[name,database.sqlite.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all()]));
     const beforeProtectedTables=snapshot();
     expect(beforeProtectedTables.users).toEqual([]);expect(beforeProtectedTables.sessions).toEqual([]);
@@ -55,6 +55,10 @@ it('anonymous source reads persist only admission metadata',async()=>{
     expect(admissionRows).toHaveLength(13);expect(admissionRows.every(row=>row.user_id===null)).toBe(true);
     expect(admissionRows.every(row=>/^[A-Za-z0-9_-]{43}$/.test(row.key_hash))).toBe(true);
     expect(JSON.stringify(admissionRows)).not.toMatch(/fixture-guest|kairos-e2e|11111111/);
+    expect(database.sqlite.prepare('SELECT * FROM guest_metadata_budget ORDER BY pool').all()).toEqual([
+      {pool:'bootstrap',credits:expect.any(Number),updated_at_seconds:expect.any(Number)},
+      {pool:'source',credits:expect.any(Number),updated_at_seconds:expect.any(Number)},
+    ]);
     expect(globalThis.fetch).not.toHaveBeenCalled();
   }finally{database.close();}
 });

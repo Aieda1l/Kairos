@@ -100,14 +100,20 @@ describe('transient guest source API',()=>{
     fetchImpl.mockImplementationOnce(async()=>{sqlite.exec("UPDATE abuse_controls SET version=version+2 WHERE control_key='provider:ed'");return Response.json(edCourses(1));});
     await error(await handler()(request()),503,'SERVICE_UNAVAILABLE');
   });
-  it.each(['abuse_controls','abuse_rate_events'])('fails closed when %s storage is unavailable',async table=>{
+  it.each(['abuse_controls','abuse_rate_events','guest_metadata_budget'])('fails closed when %s storage is unavailable',async table=>{
     const {handler,request,sqlite,fetchImpl}=await setup();sqlite.exec(`DROP TABLE ${table}`);
     await error(await handler()(request()),503,'SERVICE_UNAVAILABLE');expect(fetchImpl).not.toHaveBeenCalled();
   });
   it('uses the actual 30-read session budget and returns bounded Retry-After without dispatch',async()=>{
-    const {handler,request,fetchImpl}=await setup();for(let i=0;i<30;i++)expect((await handler()(request())).status).toBe(200);
+    const {handler,request,fetchImpl,sqlite}=await setup();
+    expect((await handler()(request())).status).toBe(200);
+    const seed=sqlite.prepare(`INSERT INTO abuse_rate_events
+      SELECT event_id || '-prior-' || ?, key_hash, user_id, admitted_at_ms, purge_after_ms
+      FROM abuse_rate_events WHERE event_id NOT LIKE '%-prior-%'`);
+    for(let i=0;i<28;i++)seed.run(i);
+    expect((await handler()(request())).status).toBe(200);
     const response=await handler()(request());const result=await error(response,429,'RATE_LIMITED');
-    expect(response.headers.get('retry-after')).toBe(String(result.retryAfterSeconds));expect(fetchImpl).toHaveBeenCalledTimes(30);
+    expect(response.headers.get('retry-after')).toBe(String(result.retryAfterSeconds));expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it.each([
     ['canvas-feed',401,'UNAUTHORIZED_OR_EXPIRED_FEED'],['ed-courses',403,'ED_AUTH_INVALID'],

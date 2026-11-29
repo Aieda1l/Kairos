@@ -83,7 +83,8 @@ test("complete guest flow survives reload and rejects a late reset result",async
   return saved;
   },{timeout:phaseTimeout});
   const {afterReset,privateReset}=await test.step("Hold a status read and reset the dataset",async()=>{
-  await page.getByRole("link",{name:"Sources",exact:true}).click();await holdCanvasStatus(page);
+  await page.getByRole("link",{name:"Sources",exact:true}).click();
+  await resetGuestAdmission(context);await holdCanvasStatus(page);
   await page.getByRole("link",{name:"Settings",exact:true}).click();await page.getByRole("button",{name:"Clear guest data",exact:true}).click();await page.getByRole("button",{name:"Confirm clear guest data"}).click();await expect(page.getByText(/Guest data cleared/)).toBeVisible();
   const afterReset=await localData(page),privateReset=await privateData(page);expect(afterReset.datasetId).not.toBe(saved.datasetId);
   return {afterReset,privateReset};

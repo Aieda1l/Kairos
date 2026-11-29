@@ -155,8 +155,10 @@ describe('hosted operator preflight with injected read-only fakes', () => {
   });
   const verifyPackage = async (options: { manifestPath: string; mode?: string }) => ({ manifestPath: options.manifestPath, packageDigest: expectedDigest, mode: options.mode ?? 'offline', manifest: { inventory } });
 
-  function sqliteApi(extra?: { database: 'app' | 'fixture'; table: string }) {
+  function sqliteApi(extra?: { database: 'app' | 'fixture'; table: string }, currentSchema = false) {
     const app = openD1TestDatabase();
+    // This observer contract belongs to the frozen H2 package schema.
+    if (!currentSchema) app.sqlite.exec('DROP TABLE guest_metadata_budget');
     const fixture = new Database(':memory:');
     fixture.exec(readFileSync('scripts/guest-hosted/control-schema.sql', 'utf8'));
     const operations = ['challenge', 'canvas-smoke', 'canvas-near', 'ed-courses-smoke', 'ed-courses-near', 'ed-lessons-smoke', 'ed-lessons-near'];
@@ -219,6 +221,16 @@ describe('hosted operator preflight with injected read-only fakes', () => {
       await (await prepared.request(origin + item.path, { method: 'GET', redirect: 'manual', signal: new AbortController().signal, item })).text();
       expect(api.applicationRequests()).toBe(1);
       expect(JSON.stringify(before)).not.toContain('reserved-private-value');
+      await prepared.dispose();
+    } finally { api.close(); }
+  });
+
+  it('refuses the current schema for the frozen H2 observer contract', async () => {
+    const api = sqliteApi(undefined, true);
+    try {
+      const prepared = await prepareHostedDiagnostic({ input: input(), expectedDigest, credentials, fetch: api.fetch, verifyPackage });
+      await expect(prepared.observations.before()).rejects.toThrow('GUEST_HOSTED_OBSERVATION_FAILED');
+      expect(api.applicationRequests()).toBe(0);
       await prepared.dispose();
     } finally { api.close(); }
   });

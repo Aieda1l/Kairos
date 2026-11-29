@@ -4,6 +4,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {afterEach,describe,expect,it} from 'vitest';
+import {approvedMigrations} from '../../scripts/lib/release-state.mjs';
 
 type Step={name?:string;run?:string;env?:Record<string,string>;id?:string};
 type Job={if?:string;needs?:string;steps:Step[]};
@@ -15,7 +16,7 @@ afterEach(()=>{for(const directory of temporary.splice(0))fs.rmSync(directory,{r
 
 // Run the actual YAML shell commands and release CLIs. Only package manager /
 // cloud commands and fetch are replaced; this harness never reaches a service.
-function simulate(scenario='success',ref='refs/heads/main'){
+function simulate(scenario='success',ref='refs/heads/main',baselineMigrations=3){
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'kairos-release-'));temporary.push(directory);
  const bin=path.join(directory,'bin');fs.mkdirSync(bin);fs.mkdirSync(path.join(directory,'dist/server'),{recursive:true});
  fs.copyFileSync('wrangler.jsonc',path.join(directory,'wrangler.jsonc'));
@@ -32,9 +33,9 @@ globalThis.fetch=async(value,options)=>{
  if(url.hostname==='api.cloudflare.com'){
   const state=JSON.parse(fs.readFileSync(process.env.SIM_STATE,'utf8'));
   if(url.pathname.endsWith('/workers/subdomain'))return Response.json({success:true,result:{subdomain:'account'}});
-  const names=['0001_auth.sql','0002_kairos_tenant_schema.sql','0003_identity_token_minimization.sql','0004_onboarding_state.sql','0005_abuse_controls.sql','0006_bridge_ownership.sql','0007_provider_admission.sql'];
+  const names=${JSON.stringify(approvedMigrations)};
   if(url.pathname.endsWith('/query')){
-   const count=state.schema===2&&process.env.SIM_SCENARIO!=='migration-result-incomplete'?7:3;
+   const count=state.schema===2?names.length-(process.env.SIM_SCENARIO==='migration-result-incomplete'?1:0):${baselineMigrations};
    const rows=names.slice(0,count);if(process.env.SIM_SCENARIO==='baseline-drift'||(process.env.KAIROS_VERSION_ID&&state.schema===1&&process.env.SIM_SCENARIO==='schema-drift-after-upload'))rows.push('unexpected.sql');
    return Response.json({success:true,result:[{success:true,results:rows.map(name=>({name})),meta:{rows_written:0}}]});
   }
@@ -205,5 +206,10 @@ describe.skipIf(process.platform==='win32')('offline production workflow executi
   const config=JSON.parse(fs.readFileSync(path.join(run.directory,'.wrangler.production.jsonc'),'utf8'));
   expect(config.main).toBe('dist/server/index.js');expect(config.no_bundle).toBe(true);
   expect(config.env.production.vars.KAIROS_RELEASE_ID).toBe(sha);
+ });
+ it.each([7,8])('accepts %i known migrations before a repeat production deployment',baseline=>{
+  const run=simulate('success','refs/heads/main',baseline);
+  expect(run.status,run.diagnostics).toBe(0);
+  expect(run.cloud).toEqual(['versions upload --name','d1 migrations apply',`versions deploy ${version}@100`]);
  });
 });
