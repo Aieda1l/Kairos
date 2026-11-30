@@ -72,4 +72,13 @@ describe("Canvas background jobs",()=>{
     expect(jobs.start({...request,requestId:otherId})).toEqual({status:"pending"});
     jobs.ack(otherId);
   });
+  it("frees the slot when a job fails without producing a usable result",async()=>{
+    const fetcher=vi.fn(async()=>{throw Error("Canvas read failed");});
+    const jobs=createCanvasBackgroundJobs(fetcher);
+    jobs.start(request);
+    await vi.waitFor(()=>expect(jobs.read(requestId)).toEqual({status:"missing"}));
+    expect(jobs.start(request)).toEqual({status:"missing"});
+    expect(jobs.start({...request,requestId:otherId})).toEqual({status:"pending"});
+    jobs.ack(otherId);
+  });
 });

@@ -35,6 +35,12 @@ export function createCanvasBackgroundJobs(
     return active?.requestId===requestId?active.state:{status:"missing"};
   }
 
+  function retire(active:NonNullable<typeof job>){
+    acknowledged.set(active.requestId,active.expiresAt);
+    active.controller.abort();
+    job=undefined;
+  }
+
   function start(request:SubmissionSyncRequestV1):CanvasBackgroundJobState{
     const active=current();
     if(active)return active.requestId===request.requestId?active.state:{status:"missing"};
@@ -51,21 +57,17 @@ export function createCanvasBackgroundJobs(
     void Promise.resolve().then(()=>{controller.signal.throwIfAborted();return fetcher(request,controller.signal);}).then(raw=>{
       if(current()!==started)return;
       const parsed=canvasBatchResultV1Schema.safeParse(raw);
-      started.state=parsed.success&&parsed.data.requestId===request.requestId
-        ?{status:"complete",payload:parsed.data}:{status:"missing"};
+      if(parsed.success&&parsed.data.requestId===request.requestId)started.state={status:"complete",payload:parsed.data};
+      else retire(started);
     }).catch(()=>{
-      if(current()===started)started.state={status:"missing"};
+      if(current()===started)retire(started);
     });
     return started.state;
   }
 
   function ack(requestId:string):CanvasBackgroundJobState{
     const active=current();
-    if(active?.requestId===requestId){
-      acknowledged.set(requestId,active.expiresAt);
-      active.controller.abort();
-      job=undefined;
-    }
+    if(active?.requestId===requestId)retire(active);
     return {status:"missing"};
   }
 
