@@ -14,7 +14,7 @@ const runtimeFiles=[
   "dist/gradescope-content.js","dist/popup.js",
 ].sort();
 const extensionSources=[
-  "background.ts","background/broker.ts","canvas/extract-api-status.ts",
+  "background.ts","background/broker.ts","canvas/background-jobs.ts","canvas/extract-api-status.ts",
   "canvas/extract-status.ts","canvas/fetch-statuses.ts","content/canvas.ts",
   "content/gradescope.ts","content/kairos-bridge.ts","gradescope/errors.ts",
   "gradescope/extract-assignments.ts","gradescope/extract-courses.ts","gradescope/fetch.ts","popup.ts",
@@ -25,7 +25,7 @@ const reviewerFiles=[
   "scripts/package-firefox-extension.mjs","extension/firefox/AMO.md","extension/firefox/amo-metadata.json",
   "extension/firefox/manifest.json","extension/firefox/icon48.png","extension/firefox/icon96.png",
   "extension/firefox/popup.html",...extensionSources,
-  "src/lib/extension-protocol/bridge.ts","src/lib/extension-protocol/gradescope.ts",
+  "src/lib/extension-protocol/bridge.ts","src/lib/extension-protocol/canvas-background.ts","src/lib/extension-protocol/gradescope.ts",
   "src/lib/extension-protocol/submission-status.ts","src/lib/submission-status/types.ts",
 ].sort();
 const temporaryRoots:string[]=[];

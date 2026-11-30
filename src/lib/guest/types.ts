@@ -5,6 +5,7 @@ import type { SourceCourse,DiscoveredSourceCourse,SourceKind } from "@/lib/sourc
 import type { AssignmentSubmissionStatus,CanvasAssignmentLocator } from "@/lib/submission-status/types";
 import type { GuestSafeCode } from "./errors";
 import type { GuestCanvasFeedResponse } from "./sources/contracts";
+import type {CanvasBatchResultV1} from "@/lib/extension-protocol/submission-status";
 
 export type GuestStage = "canvas-feed" | "canvas-status" | "gradescope" | "ed";
 export type GuestOperation = GuestStage | "gradescope-discovery" | "ed-courses";
@@ -24,6 +25,8 @@ export type GuestRequestFence = GuestRunIdentity & {
 };
 // Local registration metadata only; omission normalizes to provider-read.
 export type GuestRegisteredRequest = {fence:GuestRequestFence;members:{canvas:CanvasAssignmentLocator[];courseIds:string[]};intent?:"provider-read"|"stage-result"};
+export type GuestCanvasBackground = {request:GuestRegisteredRequest;remainingKeys:string[];expiresAtMs:number};
+export type GuestCanvasBackgroundCompletion = {status:"accepted";snapshot:GuestSnapshot;updatedCount:number;ignoredCount:number;failedCount:number;code:GuestSafeCode|null}|Extract<GuestCommitResult,{status:"discarded"}>;
 export type GuestStageOutcome = {runId:string;stage:GuestStage;status:GuestOutcomeStatus;code:GuestSafeCode|null;updatedCount:number;failedCount:number;ignoredCount:number;pendingCount:number;attemptedAt:string;completedAt:string};
 export type GuestRunReport = {run:GuestRunIdentity;mode:"manual"|"automatic";outcomes:GuestStageOutcome[]};
 export type GuestClock = {now:()=>number;setTimeout:(callback:()=>void,delayMs:number)=>unknown;clearTimeout:(handle:unknown)=>void};
@@ -53,6 +56,12 @@ export interface GuestStore {
   renewRun(run:GuestRunIdentity,nowMs:number):Promise<GuestRunLease|null>;
   releaseRun(run:GuestRunIdentity):Promise<void>;
   registerRequest(request:GuestRegisteredRequest,nowMs:number):Promise<boolean>;
+  rememberCanvasBackground?(request:GuestRegisteredRequest,remainingKeys:string[],nowMs:number):Promise<boolean>;
+  readCanvasBackground?(datasetId:string,nowMs:number):Promise<GuestCanvasBackground|null>;
+  completeCanvasBackground?(jobId:string,result:CanvasBatchResultV1,nowMs:number,check?:()=>void):Promise<GuestCanvasBackgroundCompletion>;
+  forgetCanvasBackground?(jobId:string):Promise<void>;
+  readCanvasBackgroundAck?(nowMs:number):Promise<string|null>;
+  clearCanvasBackgroundAck?(jobId:string):Promise<void>;
   markStageAttempt(run:GuestRunIdentity,connectionId:string,generation:number,stage:GuestStage,at:string):Promise<boolean>;
   invalidateRun(run:GuestRunIdentity):Promise<void>;
   commit(request:GuestRequestFence,changes:GuestCommitChanges,nowMs:number):Promise<GuestCommitResult>;

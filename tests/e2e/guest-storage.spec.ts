@@ -13,6 +13,30 @@ test("guest defaults use the browser timezone with safe fallback on creation and
   }
 });
 
+test("Canvas background status completes after its page run releases the lease exactly once",async({page,context})=>{
+  await context.route("**/api/guest/**",route=>route.abort());await page.goto("/");
+  const cases=await page.evaluate(async id=>{
+    const path="/tests/e2e/fixtures/guest-canvas-background-harness.ts";
+    const fixture=await import(/* @vite-ignore */ path) as typeof import("./fixtures/guest-canvas-background-harness");
+    return Promise.all([fixture.backgroundLifecycle(id),fixture.backgroundLifecycle(id+"-reset","reset")]);
+  },crypto.randomUUID());
+  for(const data of cases){
+    expect(data.registered).toBe(true);expect(data.remembered).toBe(true);expect(data.duplicateRemember).toBe(false);
+    expect(data.pending?.remainingKeys).toEqual([]);
+    expect(data.rejectedDuplicate).toBe(true);expect(data.pendingAfterAbort).toEqual(data.pending);
+    expect(data.stoppedBeforeCommit).toBe(true);expect(data.beforeComplete.statuses).toEqual([]);
+    expect(data.complete).toMatchObject({status:"accepted",updatedCount:1,failedCount:0});
+    expect(data.duplicate).toEqual({status:"discarded",reason:"consumed"});
+    expect(data.ackBefore).toBe(data.pending?.request.fence.requestId);expect(data.ackAfter).toBeNull();
+    expect(data.after.statuses).toEqual([expect.objectContaining({state:"graded"})]);
+    expect(data.after.syncStates.find(s=>s.stage==="canvas-status")?.resumeKeys).toEqual([]);
+    expect(data.nextRegistered).toBe(true);expect(data.nextRemembered).toBe(true);
+    expect(data.expired).toEqual({status:"discarded",reason:"expired"});
+    expect(data.afterMutation).toEqual({status:"discarded",reason:"consumed"});
+    expect(data.mutationPreserved).toBe(true);
+  }
+});
+
 test("native guest storage survives reload and aborts all stores atomically",async({page})=>{
   await page.goto("/");
   const initial=await page.evaluate(async()=>{

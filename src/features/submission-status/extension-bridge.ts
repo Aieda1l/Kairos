@@ -1,5 +1,10 @@
 "use client";
 
+import {z} from "zod";
+import {
+  canvasBackgroundBridgeRequestV1Schema,
+  canvasBackgroundBridgeResponseV1Schema,
+} from "@/lib/extension-protocol/canvas-background";
 import {
   PROTOCOL_VERSION,
   kairosBridgeResponseV1Schema,
@@ -13,6 +18,11 @@ import {
 
 const DEFAULT_PING_TIMEOUT_MS = 750;
 const DEFAULT_BATCH_TIMEOUT_MS = 30_000;
+const BACKGROUND_MESSAGE_TIMEOUT_MS=1500;
+const bridgeResponseSchema=z.union([kairosBridgeResponseV1Schema,canvasBackgroundBridgeResponseV1Schema]);
+type BackgroundRequest=z.infer<typeof canvasBackgroundBridgeRequestV1Schema>;
+type BackgroundResponse=z.infer<typeof canvasBackgroundBridgeResponseV1Schema>;
+export type CanvasBackgroundState={status:"pending"|"missing"}|{status:"complete";payload:CanvasBatchResultV1};
 
 export type ExtensionPingResult = {
   extensionVersion: string;
@@ -31,11 +41,11 @@ export class ExtensionBridgeError extends Error {
 }
 
 function bridgeRoundTrip(
-  request: KairosBridgeRequestV1,
+  request: KairosBridgeRequestV1|BackgroundRequest,
   timeoutCode: SubmissionSyncErrorCode,
   timeoutMessage: string,
   timeoutMs: number,
-): Promise<KairosBridgeResponseV1> {
+): Promise<KairosBridgeResponseV1|BackgroundResponse> {
   return new Promise((resolve, reject) => {
     let settled = false;
 
@@ -53,7 +63,7 @@ function bridgeRoundTrip(
 
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== window.location.origin) return;
-      const parsed = kairosBridgeResponseV1Schema.safeParse(event.data);
+      const parsed = bridgeResponseSchema.safeParse(event.data);
       if (!parsed.success || parsed.data.requestId !== request.requestId) return;
 
       finish(() => {
@@ -83,6 +93,37 @@ function bridgeRoundTrip(
       );
     }
   });
+}
+
+export async function probeCanvasBackground():Promise<boolean>{
+  const response=await bridgeRoundTrip({
+    source:"kairos-page",protocolVersion:1,requestId:crypto.randomUUID(),type:"CANVAS_BACKGROUND_PROBE",
+  },"EXTENSION_UNAVAILABLE","Firefox extension did not answer the capability check.",DEFAULT_PING_TIMEOUT_MS);
+  return response.type==="CANVAS_BACKGROUND_CAPABILITY"&&response.supported;
+}
+
+async function backgroundState(request:BackgroundRequest):Promise<CanvasBackgroundState>{
+  const response=await bridgeRoundTrip(request,"EXTENSION_TIMEOUT","Firefox extension timed out.",BACKGROUND_MESSAGE_TIMEOUT_MS);
+  if(response.type!=="CANVAS_BACKGROUND_STATE")throw new ExtensionBridgeError("INVALID_RESULT","Firefox extension returned an invalid response.");
+  if(response.status==="complete"){
+    if(response.payload.requestId!==request.requestId)throw new ExtensionBridgeError("INVALID_RESULT","Firefox extension returned an invalid response.");
+    return {status:"complete",payload:response.payload};
+  }
+  return {status:response.status};
+}
+
+export function startCanvasBackground(payload:SubmissionSyncRequestV1):Promise<CanvasBackgroundState>{
+  return backgroundState(canvasBackgroundBridgeRequestV1Schema.parse({
+    source:"kairos-page",protocolVersion:1,requestId:payload.requestId,type:"CANVAS_BACKGROUND_START",payload,
+  }));
+}
+
+export function readCanvasBackground(requestId:string):Promise<CanvasBackgroundState>{
+  return backgroundState({source:"kairos-page",protocolVersion:1,requestId,type:"CANVAS_BACKGROUND_READ"});
+}
+
+export function acknowledgeCanvasBackground(requestId:string):Promise<CanvasBackgroundState>{
+  return backgroundState({source:"kairos-page",protocolVersion:1,requestId,type:"CANVAS_BACKGROUND_ACK"});
 }
 
 export async function pingKairosExtension(

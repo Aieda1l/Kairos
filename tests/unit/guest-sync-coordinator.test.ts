@@ -3,7 +3,7 @@ import {createGuestSyncCoordinator} from "@/lib/guest/sync/coordinator";
 import {createGuestCredentials} from "@/lib/guest/credentials";
 import {GuestDataError} from "@/lib/guest/errors";
 import {applyChanges,initialStage,updateStage} from "@/lib/guest/store-data";
-import type {GuestClock,GuestRegisteredRequest,GuestRunLease,GuestSnapshot,GuestStore} from "@/lib/guest/types";
+import type {GuestClock,GuestRegisteredRequest,GuestRunLease,GuestSnapshot,GuestStore,GuestCanvasBackground} from "@/lib/guest/types";
 import type {GuestTransientClient} from "@/lib/guest/sync/transient-client";
 import type {GuestBridgeReader} from "@/lib/guest/sync/bridge-reader";
 import {guestSnapshotFixture,guestUuid} from "../helpers/guest-fixtures";
@@ -51,12 +51,85 @@ function harness(snapshot=fixture()) {
     gradescopeSync:async r=>{calls.push(`gradescope:${r.courseIds[0]}`);return {protocolVersion:1,requestId:r.requestId,courses:r.courseIds.map(courseId=>({courseId,checkedAt:at,assignments:[],parseDiagnosticCounts:[]}))};},
   };
   const credentials=createGuestCredentials(store);for(const c of s.connections)credentials.put(c.id,c.generation,"test-secret");
-  const coordinator=createGuestSyncCoordinator({store,transient,bridge,credentials,clock,uuid,pageEpoch:guestUuid(900)});
-  return {store,transient,bridge,credentials,coordinator,calls,registrations,attempts,snapshot:()=>s};
+  const openPage=()=>createGuestSyncCoordinator({store,transient,bridge,credentials,clock,uuid,pageEpoch:uuid()});
+  return {store,transient,bridge,credentials,coordinator:openPage(),openPage,calls,registrations,attempts,snapshot:()=>s};
 }
 beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(at);vi.stubGlobal("fetch",()=>{throw Error("Network forbidden");});});
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
 describe("guest coordinator",()=>{
+  it("resumes the same dispatched Canvas batch after the original page closes",async()=>{
+    const saved=fixture();
+    saved.preferences.automaticCanvas=true;
+    const h=harness(saved);
+    let job:GuestCanvasBackground|null=null,finished=false;
+    h.store.rememberCanvasBackground=async(request,remainingKeys,now)=>{
+      job={request,remainingKeys,expiresAtMs:now+120000};return true;
+    };
+    h.store.readCanvasBackground=async()=>job;
+    h.store.forgetCanvasBackground=async()=>{job=null;};
+    h.store.completeCanvasBackground=vi.fn<NonNullable<GuestStore["completeCanvasBackground"]>>(async id=>{
+      if(id!==job?.request.fence.requestId)return {status:"discarded",reason:"consumed"};
+      job=null;
+      return {status:"accepted",snapshot:h.snapshot(),updatedCount:1,ignoredCount:0,failedCount:0,code:null};
+    });
+    const start=vi.fn(async()=>({status:"pending" as const}));
+    const acknowledge=vi.fn(async()=>({status:"missing" as const}));
+    h.bridge.canvasBackground={
+      supports:async()=>true,start,acknowledge,read:async id=>finished?{status:"complete",payload:{protocolVersion:1,requestId:id,results:[]}}:{status:"pending"},
+    };
+    const first=h.coordinator.run({sources:["canvas"],automatic:true});
+    await vi.advanceTimersByTimeAsync(0);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(job).not.toBeNull();
+    h.coordinator.stop({preserveCanvasBackground:true});
+    await vi.advanceTimersByTimeAsync(1000);
+    await first;
+    finished=true;
+    const reopened=h.openPage();
+    expect(await reopened.resumeCanvasBackground()).toMatchObject({outcomes:[{stage:"canvas-status",status:"success",updatedCount:1}]});
+    expect(await reopened.resumeCanvasBackground()).toBeNull();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(h.calls).not.toContain("canvas-status");
+    expect(h.store.completeCanvasBackground).toHaveBeenCalledTimes(1);
+    expect(acknowledge).toHaveBeenCalledTimes(1);
+  });
+  it("acknowledges each saved Canvas batch before starting the next one",async()=>{
+    const saved=fixture();
+    saved.preferences.automaticCanvas=true;
+    saved.assignments=Array.from({length:26},(_,i)=>({
+      ...saved.assignments[0],id:guestUuid(300+i),externalId:`event-${i}`,
+      sourceUrl:`https://canvas.uw.edu/courses/12/assignments/${i+1}`,
+    }));
+    saved.statuses=[];
+    const h=harness(saved);
+    let occupied:string|null=null,pendingAck:string|null=null,droppedAck=false;
+    h.store.readCanvasBackground=async()=>null;
+    h.store.rememberCanvasBackground=async()=>true;
+    h.store.completeCanvasBackground=async id=>{
+      expect(id).toBe(occupied);
+      pendingAck=id;
+      const snapshot=h.snapshot(),state=snapshot.syncStates.find(item=>item.stage==="canvas-status")!;
+      return {status:"accepted",snapshot:updateStage(snapshot,{...state,hasSuccessfulCheck:true}),updatedCount:1,ignoredCount:0,failedCount:0,code:null};
+    };
+    h.store.readCanvasBackgroundAck=async()=>pendingAck;
+    h.store.clearCanvasBackgroundAck=async id=>{if(id===pendingAck)pendingAck=null;};
+    const start=vi.fn<NonNullable<GuestBridgeReader["canvasBackground"]>["start"]>(async input=>{
+      expect(occupied).toBeNull();
+      occupied=input.requestId;
+      return {status:"complete",payload:{protocolVersion:1,requestId:input.requestId,results:[]}};
+    });
+    const acknowledge=vi.fn<NonNullable<GuestBridgeReader["canvasBackground"]>["acknowledge"]>(async id=>{
+      expect(id).toBe(occupied);
+      if(!droppedAck){droppedAck=true;throw new GuestDataError("EXTENSION_TIMEOUT");}
+      occupied=null;return {status:"missing"};
+    });
+    h.bridge.canvasBackground={supports:async()=>true,start,acknowledge,read:async()=>({status:"missing"})};
+    const report=await h.coordinator.run({sources:["canvas"],automatic:true});
+    expect(report.outcomes[1]).toMatchObject({stage:"canvas-status",status:"success",pendingCount:0});
+    expect(start.mock.calls.map(([input])=>input.assignments.length)).toEqual([25,1]);
+    expect(acknowledge).toHaveBeenCalledTimes(3);
+    expect(pendingAck).toBeNull();
+  });
   it.each([true,false])("atomically preserves initial Canvas partial=%s diagnostics and accepted rows",async partial=>{
     const h=harness(guestSnapshotFixture({connections:[],assignments:[],statuses:[],syncStates:[]}));
     const row={source:"canvas" as const,externalId:"accepted",courseId:"12",courseName:"Math",title:"Homework",releaseAt:null,dueAt:null,lateDueAt:null,status:"pending" as const,sourceStatusText:null,gradeScore:null,gradeMax:null,gradeDisplay:null,sourceUrl:"https://canvas.uw.edu/courses/12/assignments/42",sourceUpdatedAt:null};

@@ -55,14 +55,14 @@ const reviewerFiles=[
   "scripts/package-firefox-extension.mjs","extension/firefox/AMO.md","extension/firefox/amo-metadata.json",
   "extension/firefox/manifest.json","extension/firefox/icon48.png","extension/firefox/icon96.png",
   "extension/firefox/popup.html",
-  "extension/firefox/src/background.ts","extension/firefox/src/background/broker.ts",
+  "extension/firefox/src/background.ts","extension/firefox/src/background/broker.ts","extension/firefox/src/canvas/background-jobs.ts",
   "extension/firefox/src/canvas/extract-api-status.ts","extension/firefox/src/canvas/extract-status.ts",
   "extension/firefox/src/canvas/fetch-statuses.ts","extension/firefox/src/content/canvas.ts",
   "extension/firefox/src/content/gradescope.ts","extension/firefox/src/content/kairos-bridge.ts",
   "extension/firefox/src/gradescope/errors.ts","extension/firefox/src/gradescope/extract-assignments.ts",
   "extension/firefox/src/gradescope/extract-courses.ts","extension/firefox/src/gradescope/fetch.ts",
   "extension/firefox/src/popup.ts",
-  "src/lib/extension-protocol/bridge.ts","src/lib/extension-protocol/gradescope.ts",
+  "src/lib/extension-protocol/bridge.ts","src/lib/extension-protocol/canvas-background.ts","src/lib/extension-protocol/gradescope.ts",
   "src/lib/extension-protocol/submission-status.ts","src/lib/submission-status/types.ts",
 ].sort();
 

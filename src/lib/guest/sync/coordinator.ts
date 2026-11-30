@@ -1,9 +1,10 @@
 import type {SourceKind} from "@/lib/sources/types";
 import type {CanvasAssignmentLocator} from "@/lib/submission-status/types";
+import type {CanvasBackgroundState} from "@/features/submission-status/extension-bridge";
 import {GuestDataError,type GuestSafeCode} from "../errors";
 import type {GuestCredentials} from "../credentials";
 import * as limits from "../limits";
-import type {GuestClock,GuestCommitChanges,GuestCommitResult,GuestConnection,GuestCourseResult,GuestOperation,GuestRegisteredRequest,GuestRequestFence,GuestRunIdentity,GuestRunLease,GuestRunReport,GuestSnapshot,GuestStage,GuestStageOutcome,GuestStore} from "../types";
+import type {GuestCanvasBackground,GuestClock,GuestCommitChanges,GuestCommitResult,GuestConnection,GuestCourseResult,GuestOperation,GuestRegisteredRequest,GuestRequestFence,GuestRunIdentity,GuestRunLease,GuestRunReport,GuestSnapshot,GuestStage,GuestStageOutcome,GuestStore} from "../types";
 import type {GuestTransientClient} from "./transient-client";
 import type {GuestBridgeReader} from "./bridge-reader";
 import {createGuestRequestRegistry,type GuestRequestRegistry,type GuestValidatedRead} from "./request-registry";
@@ -28,7 +29,8 @@ function identity(run:GuestRunIdentity):GuestRunIdentity {return {datasetId:run.
 
 export function createGuestSyncCoordinator(options:GuestCoordinatorOptions) {
   const {store,bridge,transient,credentials,clock,uuid,pageEpoch}=options;
-  let active:Context|null=null,acquiring=false,stopEpoch=0,extensionRetryAt=0;
+  let active:Context|null=null,acquiring=false,recovering=false,stopEpoch=0,extensionRetryAt=0;
+  let canvasBackgroundId:string|null=null;
   const stamp=()=>new Date(clock.now()).toISOString();
   function extensionTimeout(ctx:Context){ctx.extensionTimedOut=true;extensionRetryAt=Math.max(extensionRetryAt,clock.now()+EXTENSION_RETRY_DELAY_MS);}
   function cancel(ctx:Context,code:GuestSafeCode){
@@ -40,7 +42,7 @@ export function createGuestSyncCoordinator(options:GuestCoordinatorOptions) {
     if(ctx.code)throw new GuestDataError(ctx.code);
   }
   async function acquire():Promise<Context|null>{
-    if(active||acquiring)return null;
+    if(active||acquiring||recovering)return null;
     acquiring=true;
     const epoch=stopEpoch;
     try{
@@ -66,6 +68,71 @@ export function createGuestSyncCoordinator(options:GuestCoordinatorOptions) {
   function fence(ctx:Context,connection:GuestConnection|null,operation:GuestOperation,final=false):GuestRequestFence{
     const wait=operation==="canvas-status"||operation.startsWith("gradescope")?limits.GUEST_EXTENSION_WAIT_MS:limits.GUEST_SOURCE_DEADLINE_MS;
     return {...identity(ctx.lease),requestId:uuid(),operation,source:sourceOf(operation),purpose:connection?"read":"setup",connectionId:connection?.id??null,connectionGeneration:connection?.generation??null,deadlineAtMs:final?ctx.lease.deadlineAtMs:Math.min(ctx.lease.deadlineAtMs,clock.now()+wait)};
+  }
+  async function acknowledgeCanvasJob(jobId:string){
+    const state=await bridge.canvasBackground?.acknowledge(jobId);
+    if(state?.status!=="missing")throw new GuestDataError("EXTENSION_TIMEOUT");
+    await store.clearCanvasBackgroundAck?.(jobId);
+  }
+  async function flushCanvasAcknowledgement(){
+    const jobId=await store.readCanvasBackgroundAck?.(clock.now());
+    if(jobId)await acknowledgeCanvasJob(jobId);
+  }
+  async function readCanvasJob(jobId:string,deadline:number,guard:()=>void,initial?:CanvasBackgroundState){
+    const extension=bridge.canvasBackground,complete=store.completeCanvasBackground;
+    if(!extension||!complete)throw new GuestDataError("EXTENSION_UNAVAILABLE");
+    canvasBackgroundId=jobId;
+    try{
+      const checkJob=()=>{guard();if(clock.now()>=deadline)throw new GuestDataError("EXTENSION_TIMEOUT");};
+      checkJob();
+      let state=initial??await extension.read(jobId);
+      while(state.status==="pending"){
+        checkJob();
+        await new Promise<void>(resolve=>clock.setTimeout(resolve,Math.min(250,deadline-clock.now())));
+        checkJob();
+        state=await extension.read(jobId);
+      }
+      checkJob();
+      if(state.status!=="complete"){
+        await store.forgetCanvasBackground?.(jobId);
+        throw new GuestDataError("CANVAS_TAB_UNAVAILABLE");
+      }
+      const saved=await complete(jobId,state.payload,clock.now(),checkJob);
+      if(saved.status!=="accepted")throw new GuestDataError(saved.reason==="expired"?"EXTENSION_TIMEOUT":"GUEST_SUPERSEDED");
+      await acknowledgeCanvasJob(jobId).catch(()=>{});
+      return saved;
+    }finally{if(canvasBackgroundId===jobId)canvasBackgroundId=null;}
+  }
+  async function dispatchCanvasJob(ctx:Context,connection:GuestConnection,members:GuestRegisteredRequest["members"],remainingKeys:string[]){
+    check(ctx);
+    if(ctx.extensionTimedOut||clock.now()<extensionRetryAt)throw new GuestDataError("EXTENSION_TIMEOUT");
+    await flushCanvasAcknowledgement();check(ctx);
+    const request=fence(ctx,connection,"canvas-status");
+    const registration={fence:request,members};
+    if(!await store.registerRequest(registration,clock.now()))throw new GuestDataError("GUEST_SUPERSEDED");
+    check(ctx);
+    canvasBackgroundId=request.requestId;
+    try{
+      if(!await store.rememberCanvasBackground?.(registration,remainingKeys,clock.now()))throw new GuestDataError("GUEST_BUSY");
+      check(ctx);
+      ctx.operations++;
+      const state=await bridge.canvasBackground!.start({protocolVersion:1,requestId:request.requestId,assignments:members.canvas});
+      return await readCanvasJob(request.requestId,request.deadlineAtMs,()=>check(ctx),state);
+    }finally{if(canvasBackgroundId===request.requestId)canvasBackgroundId=null;}
+  }
+  async function resumeCanvasJob(job:GuestCanvasBackground,guard:()=>void,runId=job.request.fence.runId):Promise<GuestStageOutcome>{
+    const pendingCount=job.remainingKeys.length;
+    const outcome:GuestStageOutcome={runId,stage:"canvas-status",status:"failed",code:null,updatedCount:0,failedCount:0,ignoredCount:0,pendingCount,attemptedAt:stamp(),completedAt:stamp()};
+    try{
+      const saved=await readCanvasJob(job.request.fence.requestId,job.expiresAtMs,guard);
+      const {updatedCount,ignoredCount,failedCount,code}=saved;
+      const status=failedCount||pendingCount||code?(updatedCount+ignoredCount>0?"partial":"failed"):"success";
+      return {...outcome,status,updatedCount,ignoredCount,failedCount,code,completedAt:stamp()};
+    }catch(error){
+      const code=safeCode(error);
+      const status=code==="GUEST_INTERRUPTED"||code==="GUEST_SUPERSEDED"?"cancelled":code==="EXTENSION_TIMEOUT"?"timed-out":"failed";
+      return {...outcome,status,code,failedCount:job.request.members.canvas.length,completedAt:stamp()};
+    }
   }
   async function dispatch(ctx:Context,connection:GuestConnection|null,operation:GuestOperation,members:GuestRegisteredRequest["members"],secret?:string):Promise<{read:GuestValidatedRead;fence:GuestRequestFence}>{
     check(ctx);if(ctx.operations>=limits.GUEST_MAX_DISPATCHED_OPERATIONS)throw new GuestDataError("GUEST_RUN_LIMIT");
@@ -136,10 +203,14 @@ export function createGuestSyncCoordinator(options:GuestCoordinatorOptions) {
   async function stageRun(ctx:Context,stage:GuestStage,automatic:boolean):Promise<GuestStageOutcome>{
     const outcome:GuestStageOutcome={runId:ctx.lease.runId,stage,status:"skipped",code:null,updatedCount:0,failedCount:0,ignoredCount:0,pendingCount:0,attemptedAt:stamp(),completedAt:stamp()};
     let snapshot=await store.read();const c=snapshot.connections.find(c=>c.kind===sourceOf(stage)&&c.enabled);
-    let remaining:string[]=[],successful=false,marked=false;
+    let remaining:string[]=[],successful=false,marked=false,canvasBackgroundSupported:boolean|undefined;
     try{
       if(!c){check(ctx);outcome.code="GUEST_NOT_CONNECTED";return outcome;}
       if(automatic&&(stage==="canvas-feed"||stage==="ed"||stage==="canvas-status"&&!snapshot.preferences.automaticCanvas||stage==="gradescope"&&!snapshot.preferences.automaticGradescope))return outcome;
+      if(stage==="canvas-status"&&bridge.canvasBackground&&store.readCanvasBackground){
+        const pending=await store.readCanvasBackground(snapshot.datasetId,clock.now());
+        if(pending)return await resumeCanvasJob(pending,()=>check(ctx),outcome.runId);
+      }
       const locators=new Map<string,CanvasAssignmentLocator>();
       if(stage==="canvas-status")for(const a of snapshot.assignments.filter(a=>a.sourceConnectionId===c.id)){
         const match=a.sourceUrl?.match(/^https:\/\/canvas\.uw\.edu\/courses\/(\d+)\/assignments\/(\d+)$/);
@@ -159,17 +230,31 @@ export function createGuestSyncCoordinator(options:GuestCoordinatorOptions) {
         let dispatched=false;
         try{
           const before=ctx.operations;
-          let response:Awaited<ReturnType<typeof dispatch>>;
-          try{response=await dispatch(ctx,c,stage,members,secret??undefined);}finally{dispatched=ctx.operations>before;if(dispatched)remaining=rest;}
-          const converted=convert(response.read,snapshot,c,stage,batch,stage==="canvas-feed"?[]:rest);
-          if(ctx.extensionTimedOut&&(stage==="canvas-status"||stage==="gradescope"))converted.code="EXTENSION_TIMEOUT";
-          const saved=await commit(ctx,response.fence,{kind:"course-result",result:converted});snapshot=saved.snapshot;
-          outcome.updatedCount+=saved.updatedCount;outcome.ignoredCount+=saved.ignoredCount;outcome.failedCount+=converted.failedCount;
+          let saved:Extract<GuestCommitResult,{status:"accepted"}>,failedCount:number,code:GuestSafeCode|null;
+          if(stage==="canvas-status"&&bridge.canvasBackground&&store.rememberCanvasBackground&&store.completeCanvasBackground){
+            canvasBackgroundSupported??=await bridge.canvasBackground.supports();
+          }
+          try{
+            if(stage==="canvas-status"&&canvasBackgroundSupported){
+              const result=await dispatchCanvasJob(ctx,c,members,rest);
+              ({failedCount,code}=result);saved=result;
+              if(code==="EXTENSION_TIMEOUT")extensionTimeout(ctx);
+            }else{
+              const response=await dispatch(ctx,c,stage,members,secret??undefined);
+              const converted=convert(response.read,snapshot,c,stage,batch,stage==="canvas-feed"?[]:rest);
+              if(ctx.extensionTimedOut&&(stage==="canvas-status"||stage==="gradescope"))converted.code="EXTENSION_TIMEOUT";
+              ({failedCount,code}=converted);
+              saved=await commit(ctx,response.fence,{kind:"course-result",result:converted});
+            }
+          }finally{dispatched=ctx.operations>before;if(dispatched)remaining=rest;}
+          snapshot=saved.snapshot;
+          outcome.updatedCount+=saved.updatedCount;outcome.ignoredCount+=saved.ignoredCount;outcome.failedCount+=failedCount;
           successful=snapshot.syncStates.find(s=>s.sourceConnectionId===c.id&&s.stage===stage)?.hasSuccessfulCheck===true;
-          outcome.code=converted.code??outcome.code;
-          if(converted.code&&haltsQueue(converted.code))break;
+          outcome.code=code??outcome.code;
+          if(code&&haltsQueue(code))break;
         }catch(error){
           outcome.code=safeCode(error);if(dispatched)outcome.failedCount+=stage==="canvas-status"?batch.length:1;
+          if(stage==="canvas-status"&&canvasBackgroundSupported&&dispatched&&outcome.code==="EXTENSION_TIMEOUT")extensionTimeout(ctx);
           if(!dispatched||haltsQueue(outcome.code))break;
         }
       }
@@ -210,6 +295,24 @@ export function createGuestSyncCoordinator(options:GuestCoordinatorOptions) {
       try{const outcomes:GuestStageOutcome[]=[];for(const stage of selected)outcomes.push(await stageRun(ctx,stage,!!input.automatic));return {run:identity(ctx.lease),mode:input.automatic?"automatic":"manual",outcomes};}
       finally{await finish(ctx);}
     },
-    stop(){stopEpoch++;if(active){const ctx=active;cancel(ctx,"GUEST_INTERRUPTED");void store.invalidateRun(ctx.lease).catch(()=>{});}},
+    async resumeCanvasBackground():Promise<GuestRunReport|null>{
+      if(active||acquiring||recovering||!store.readCanvasBackground||!bridge.canvasBackground)return null;
+      recovering=true;
+      const epoch=stopEpoch;
+      const guard=()=>{if(epoch!==stopEpoch)throw new GuestDataError("GUEST_INTERRUPTED");};
+      try{
+        const {datasetId}=await store.getIdentity();guard();
+        await flushCanvasAcknowledgement().catch(()=>{});guard();
+        const pending=await store.readCanvasBackground(datasetId,clock.now());guard();
+        if(!pending)return null;
+        return {run:identity(pending.request.fence),mode:"automatic",outcomes:[await resumeCanvasJob(pending,guard)]};
+      }finally{recovering=false;}
+    },
+    stop({preserveCanvasBackground=false}={}){
+      stopEpoch++;
+      const jobId=canvasBackgroundId;
+      if(jobId&&!preserveCanvasBackground)void store.forgetCanvasBackground?.(jobId).then(()=>acknowledgeCanvasJob(jobId)).catch(()=>{});
+      if(active){const ctx=active;cancel(ctx,"GUEST_INTERRUPTED");void store.invalidateRun(ctx.lease).catch(()=>{});}
+    },
   };
 }
