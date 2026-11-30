@@ -58,14 +58,16 @@ For production, dispatch `.github/workflows/deploy-production.yml` on protected
 100% Worker UUID in `expected_active_version`; do not reuse a historical value
 without reading current deployment state. Its unprivileged preflight checks the latest feature workflow result for
 the exact SHA and builds the compiled artifact before production mutation.
-The protected job uploads a Worker version without switching traffic, validates
+The protected job reads the guest setting from the exact active version, copies
+it into the temporary upload config and uploads a Worker version without switching traffic. It validates
 its alias metadata and checks the immutable version URL matching the uploaded
 version ID, applies additive migrations, then promotes that exact checked version.
-The first-cutover state gate requires migrations `0001`-`0003` before upload and
-again before migration, validates the exact uploaded version's effective
-configuration, then requires exactly `0001`-`0007` and unchanged active traffic
-before promotion. Unknown local migrations or state/configuration drift stop the
-next mutation. The authenticated account's Workers subdomain binds both uploaded
+The release gate accepts the exact approved migration histories ending at
+`0003`, `0007` or `0008` before upload and again before migration. Before promotion
+it requires all eight migrations, the same active version and a staged guest
+setting that matches the active version. A rollout or rollback of guest access
+is a separate operation. Unknown migrations or state/configuration drift stop
+the next mutation. The authenticated account's Workers subdomain binds both uploaded
 URLs; public probes must confirm health and fixed rejection of application paths.
 Workers.dev dynamic requests are health-only, including the ordinary Worker URL;
 the canonical domain remains the application entry. Platform-served static assets
@@ -75,9 +77,8 @@ public storage check runs there. Real authenticated/provider acceptance follows
 controlled promotion and remains a separate gate. A migration followed by a
 failed promotion is a partial release: retain the applied schema and recorded
 old version, inspect compatibility and settle outstanding work before recovery.
-An ordinary redispatch after partial migration intentionally fails the initial
-schema gate. Review and separately authorize a recovery procedure; never reverse
-schema or erase retained owners to make that gate pass. These repeated checks are
+Review a partial migration or promotion failure before redispatch. Retain
+applied schema and reconcile outstanding work before recovery. These repeated checks are
 snapshots, so preserve an exclusive operator release window and settle or contain
 prior M6 provider/browser work before cutover.
 The staged public check does not prove authenticated provider behavior, configured

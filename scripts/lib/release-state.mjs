@@ -36,6 +36,16 @@ export function assertVersionConfiguration(version,{versionId,sha,databaseId}){
  if(key?.text==='v2'&&values.get('KAIROS_CREDENTIAL_KEY_V2')?.type!=='secret_text')throw denied();
 }
 
+function guestEnabled(version,id,allowLegacyDefault){
+ const bindings=version?.resources?.bindings;
+ if(version?.id!==id||!Array.isArray(bindings))throw denied();
+ const flags=bindings.filter(binding=>binding?.name==='KAIROS_GUEST_ENABLED');
+ if(flags.length===0&&allowLegacyDefault)return 'false';
+ const [flag]=flags;
+ if(flags.length!==1||flag.type!=='plain_text'||(flag.text!=='true'&&flag.text!=='false'))throw denied();
+ return flag.text;
+}
+
 async function requestJson(url,token,body,fetchImpl){
  const controller=new AbortController();let timer,reader;
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(denied());},10000);});
@@ -58,9 +68,9 @@ export async function verifyReleaseState({phase,env,fetchImpl=fetch}){
  const root=`https://api.cloudflare.com/client/v4/accounts/${account}`;
  const worker=root+'/workers/scripts/kairos-production';
  const api=(url,body)=>requestJson(url,token,body,fetchImpl);
- const [deployments,migrations,settings,version,subdomain]=await Promise.all([
+ const [deployments,migrations,settings,activeVersion,version,subdomain]=await Promise.all([
   api(worker+'/deployments'),api(`${root}/d1/database/${database}/query`,{sql:'SELECT name FROM d1_migrations ORDER BY id',params:[]}),
-  api(worker+'/script-settings'),phase==='baseline'?null:api(worker+'/versions/'+versionId),
+  api(worker+'/script-settings'),api(worker+'/versions/'+active),phase==='baseline'?null:api(worker+'/versions/'+versionId),
   phase==='baseline'?api(root+'/workers/subdomain'):null,
  ]);
  const versions=deployments?.deployments?.[0]?.versions;
@@ -72,7 +82,11 @@ export async function verifyReleaseState({phase,env,fetchImpl=fetch}){
  if(!Array.isArray(migrations)||migrations.length!==1||migrations[0]?.success!==true||!Array.isArray(migrations[0].results)
   ||migrations[0].meta?.rows_written!==0)throw denied();
  if(!acceptsReleaseMigrationHistory(phase,migrations[0].results.map(row=>row.name)))throw denied();
- if(phase!=='baseline')assertVersionConfiguration(version,{versionId,sha,databaseId:database});
+ const enabled=guestEnabled(activeVersion,active,true);
+ if(phase!=='baseline'){
+  assertVersionConfiguration(version,{versionId,sha,databaseId:database});
+  if(guestEnabled(version,versionId,false)!==enabled)throw denied();
+ }
  if(phase==='baseline'&&!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(subdomain?.subdomain??''))throw denied();
- return {workersSubdomain:subdomain?.subdomain};
+ return {workersSubdomain:subdomain?.subdomain,guestEnabled:enabled};
 }
