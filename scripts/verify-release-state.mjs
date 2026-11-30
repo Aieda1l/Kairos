@@ -6,6 +6,6 @@ try{
  if(JSON.stringify(manifest)!==JSON.stringify(approvedMigrations))throw new Error();
  if(phase==='baseline'&&!process.env.GITHUB_OUTPUT)throw new Error();
  const result=await verifyReleaseState({phase,env:process.env});
- if(phase==='baseline')fs.appendFileSync(process.env.GITHUB_OUTPUT,`workers_subdomain=${result.workersSubdomain}\n`);
+ if(phase==='baseline')fs.appendFileSync(process.env.GITHUB_OUTPUT,`workers_subdomain=${result.workersSubdomain}\nguest_enabled=${result.guestEnabled}\n`);
  console.log(JSON.stringify({code:'RELEASE_STATE_VERIFIED',phase}));
 }catch{console.error(JSON.stringify({code:'RELEASE_STATE_REJECTED'}));process.exitCode=1;}

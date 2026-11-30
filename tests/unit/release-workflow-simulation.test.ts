@@ -11,12 +11,13 @@ type Job={if?:string;needs?:string;steps:Step[]};
 const yaml=createRequire(import.meta.url)('js-yaml') as {load:(text:string)=>{jobs:Record<string,Job>}};
 const workflow=yaml.load(fs.readFileSync('.github/workflows/deploy-production.yml','utf8'));
 const root=process.cwd(),sha='a'.repeat(40),version='01234567-89ab-cdef-0123-456789abcdef';
+const activeVersion='fedcba98-7654-3210-fedc-ba9876543210';
 const temporary:string[]=[];
 afterEach(()=>{for(const directory of temporary.splice(0))fs.rmSync(directory,{recursive:true,force:true});});
 
 // Run the actual YAML shell commands and release CLIs. Only package manager /
 // cloud commands and fetch are replaced; this harness never reaches a service.
-function simulate(scenario='success',ref='refs/heads/main',baselineMigrations=3){
+function simulate(scenario='success',ref='refs/heads/main',baselineMigrations=3,activeGuest='false'){
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'kairos-release-'));temporary.push(directory);
  const bin=path.join(directory,'bin');fs.mkdirSync(bin);fs.mkdirSync(path.join(directory,'dist/server'),{recursive:true});
  fs.copyFileSync('wrangler.jsonc',path.join(directory,'wrangler.jsonc'));
@@ -41,13 +42,20 @@ globalThis.fetch=async(value,options)=>{
   }
   if(url.pathname.endsWith('/deployments')){
    const drift=process.env.KAIROS_VERSION_ID&&((state.schema===1&&process.env.SIM_SCENARIO==='active-drift-after-upload')||(state.schema===2&&process.env.SIM_SCENARIO==='active-drift-after-migrate'));
-   return Response.json({success:true,result:{deployments:[{versions:[{version_id:drift?'11111111-2222-3333-4444-555555555555':'fedcba98-7654-3210-fedc-ba9876543210',percentage:100}]}]}});
+   return Response.json({success:true,result:{deployments:[{versions:[{version_id:drift?'11111111-2222-3333-4444-555555555555':'${activeVersion}',percentage:100}]}]}});
   }
   if(url.pathname.endsWith('/script-settings'))return Response.json({success:true,result:{observability:process.env.SIM_SCENARIO==='stage-logging'?{enabled:true}:null,logpush:false,tail_consumers:[]}});
+  if(url.pathname.endsWith('/versions/${activeVersion}')){
+   const text=process.env.SIM_SCENARIO==='baseline-invalid-guest'?'on':${JSON.stringify(activeGuest)};
+   return Response.json({success:true,result:{id:'${activeVersion}',resources:{bindings:[{name:'KAIROS_GUEST_ENABLED',type:'plain_text',text}]}}});
+  }
   if(url.pathname.includes('/versions/')){
    const secretNames=['AUTH_SECRET','AUTH_GOOGLE_ID','AUTH_GOOGLE_SECRET','AUTH_MICROSOFT_ENTRA_ID_ID','AUTH_MICROSOFT_ENTRA_ID_SECRET','GOOGLE_CALENDAR_CLIENT_ID','GOOGLE_CALENDAR_CLIENT_SECRET','MICROSOFT_CALENDAR_CLIENT_ID','MICROSOFT_CALENDAR_CLIENT_SECRET','MICROSOFT_CALENDAR_TENANT','KAIROS_CREDENTIAL_KEY_V1','KAIROS_TURNSTILE_SITE_KEY','KAIROS_TURNSTILE_SECRET_KEY','KAIROS_ABUSE_KEY_V1'];
    const bindings=[...secretNames.map(name=>({name,type:'secret_text'})),{name:'DB',type:'d1',id:'11111111-1111-1111-1111-111111111111'},
     ...Object.entries({KAIROS_APP_URL:'https://mykairos.me',AUTH_URL:'https://mykairos.me',KAIROS_ABUSE_TRUSTED_INGRESS:'cloudflare',KAIROS_RELEASE_ID:process.env.GITHUB_SHA}).map(([name,text])=>({name,type:'plain_text',text}))];
+   const guest=JSON.parse(fs.readFileSync('.wrangler.production.jsonc','utf8')).env.production.vars.KAIROS_GUEST_ENABLED;
+   const guestDrift=process.env.SIM_SCENARIO==='flag-drift-after-upload'||(state.schema===2&&process.env.SIM_SCENARIO==='flag-drift-after-migrate');
+   bindings.push({name:'KAIROS_GUEST_ENABLED',type:'plain_text',text:guestDrift?(guest==='true'?'false':'true'):guest});
    if(process.env.SIM_SCENARIO==='stage-config-failure'||(state.schema===2&&process.env.SIM_SCENARIO==='config-drift-after-migrate'))bindings.push({name:'E2E_FIXTURES',type:'plain_text',text:'1'});
    if(process.env.SIM_SCENARIO==='stage-wrong-db')bindings.find(b=>b.name==='DB').id='22222222-2222-2222-2222-222222222222';
    if(process.env.SIM_SCENARIO==='stage-wrong-release')bindings.find(b=>b.name==='KAIROS_RELEASE_ID').text='b'.repeat(40);
@@ -125,10 +133,11 @@ if(command==='npx'&&args[1]==='versions'&&args[2]==='deploy'){
      if(expression==='runner.temp')return directory;
      if(expression==='github.token'||expression==='secrets.CLOUDFLARE_API_TOKEN')return 'dummy';
      if(expression==='secrets.CLOUDFLARE_ACCOUNT_ID')return 'a'.repeat(32);
-     if(expression==='inputs.expected_active_version')return 'fedcba98-7654-3210-fedc-ba9876543210';
+     if(expression==='inputs.expected_active_version')return activeVersion;
      if(expression==='secrets.CLOUDFLARE_D1_DATABASE_ID')return '11111111-1111-1111-1111-111111111111';
      if(expression==='steps.stage.outputs.version_id')return fs.readFileSync(output,'utf8').match(/^version_id=(.+)$/m)?.[1]??'';
      if(expression==='steps.baseline.outputs.workers_subdomain')return fs.readFileSync(output,'utf8').match(/^workers_subdomain=(.+)$/m)?.[1]??'';
+     if(expression==='steps.baseline.outputs.guest_enabled')return scenario==='missing-guest-output'?'':fs.readFileSync(output,'utf8').match(/^guest_enabled=(.+)$/m)?.[1]??'';
      throw new Error('Unexpected workflow expression: '+expression);
     });
     const stepEnv=Object.fromEntries(Object.entries(step.env??{}).map(([key,value])=>[key,interpolate(value)]));
@@ -171,7 +180,7 @@ describe.skipIf(process.platform==='win32')('offline production workflow executi
  });
  it.each(['upload-failure','upload-missing','upload-duplicate','upload-wrong-host','upload-bad-id','stage-unhealthy','stage-transport','stage-oversize'])('never migrates or promotes after %s',scenario=>{
   const run=simulate(scenario);expect(run.status).not.toBe(0);
-  expect(run.cloud).toEqual(['versions upload --name']);expect(run.output).toBe('workers_subdomain=account\n');
+  expect(run.cloud).toEqual(['versions upload --name']);expect(run.output).toBe('workers_subdomain=account\nguest_enabled=false\n');
   expect(run.diagnostics).not.toMatch(/private|payload sentinel|attacker/);
  });
  it('does not promote after migration failure',()=>{
@@ -193,7 +202,7 @@ describe.skipIf(process.platform==='win32')('offline production workflow executi
  it('promotes only the checked version after staged health and migrations',()=>{
   const run=simulate();expect(run.status,run.diagnostics).toBe(0);
   expect(run.cloud).toEqual(['versions upload --name','d1 migrations apply',`versions deploy ${version}@100`]);
-  expect(run.output).toBe(`workers_subdomain=account\nversion_id=${version}\n`);
+  expect(run.output).toBe(`workers_subdomain=account\nguest_enabled=false\nversion_id=${version}\n`);
   expect(run.events.filter(event=>event.fetch&&!event.fetch.startsWith('https://api.cloudflare.com/')).map(event=>event.fetch)).toEqual([
    'https://api.github.com/repos/owner/Kairos/actions/workflows/milestone-2-ci.yml/runs',
    'https://01234567-kairos-production.account.workers.dev/api/health',
@@ -206,10 +215,30 @@ describe.skipIf(process.platform==='win32')('offline production workflow executi
   const config=JSON.parse(fs.readFileSync(path.join(run.directory,'.wrangler.production.jsonc'),'utf8'));
   expect(config.main).toBe('dist/server/index.js');expect(config.no_bundle).toBe(true);
   expect(config.env.production.vars.KAIROS_RELEASE_ID).toBe(sha);
+  expect(config.env.production.vars.KAIROS_GUEST_ENABLED).toBe('false');
  });
  it.each([7,8])('accepts %i known migrations before a repeat production deployment',baseline=>{
   const run=simulate('success','refs/heads/main',baseline);
   expect(run.status,run.diagnostics).toBe(0);
   expect(run.cloud).toEqual(['versions upload --name','d1 migrations apply',`versions deploy ${version}@100`]);
+ });
+ it('carries the active public guest setting through a repeat deployment',()=>{
+  const run=simulate('success','refs/heads/main',8,'true');
+  expect(run.status,run.diagnostics).toBe(0);
+  expect(run.cloud).toEqual(['versions upload --name','d1 migrations apply',`versions deploy ${version}@100`]);
+  expect(run.output).toContain('guest_enabled=true\n');
+  const config=JSON.parse(fs.readFileSync(path.join(run.directory,'.wrangler.production.jsonc'),'utf8'));
+  expect(config.env.production.vars.KAIROS_GUEST_ENABLED).toBe('true');
+ });
+ it.each(['baseline-invalid-guest','missing-guest-output'])('stops before upload with %s',scenario=>{
+  const run=simulate(scenario,'refs/heads/main',8,'true');
+  expect(run.status).not.toBe(0);
+  expect(run.cloud).toEqual([]);
+ });
+ it.each(['flag-drift-after-upload','flag-drift-after-migrate'])('withholds the next mutation for %s',scenario=>{
+  const run=simulate(scenario,'refs/heads/main',8,'true');
+  expect(run.status).not.toBe(0);
+  expect(run.cloud).toEqual(scenario.endsWith('-migrate')?['versions upload --name','d1 migrations apply']:['versions upload --name']);
+  expect(run.state.traffic).toBe('previous-version');
  });
 });
