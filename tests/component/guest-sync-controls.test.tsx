@@ -10,7 +10,7 @@ import {GuestDataError,guestSafeMessage} from "@/lib/guest/errors";
 import type {GuestSnapshot,GuestStage,GuestStageOutcome} from "@/lib/guest/types";
 import {guestSnapshot,guestStoreFake} from "../helpers/guest-store-fake";
 
-const mocks=vi.hoisted(()=>({factory:vi.fn(),bootstrap:vi.fn(),clear:vi.fn(),run:vi.fn(),stop:vi.fn(),connectCanvas:vi.fn(),restoreSecret:vi.fn(),refresh:vi.fn()}));
+const mocks=vi.hoisted(()=>({factory:vi.fn(),bootstrap:vi.fn(),clear:vi.fn(),run:vi.fn(),stop:vi.fn(),resume:vi.fn(),connectCanvas:vi.fn(),restoreSecret:vi.fn(),refresh:vi.fn()}));
 vi.mock("@/lib/guest/sync/coordinator",()=>({createGuestSyncCoordinator:mocks.factory}));
 vi.mock("@/lib/guest/credentials",()=>({createGuestCredentials:()=>({get:async()=>null,clear:mocks.clear})}));
 vi.mock("@/lib/guest/sync/transient-client",()=>({createGuestTransientClient:()=>({bootstrap:mocks.bootstrap})}));
@@ -22,7 +22,8 @@ beforeEach(()=>{
   for(const mock of Object.values(mocks))mock.mockReset();
   vi.stubGlobal("fetch",vi.fn(()=>{throw Error("Unexpected network");}));
   Object.defineProperty(navigator,"storage",{configurable:true,value:undefined});
-  mocks.factory.mockReturnValue({run:mocks.run,stop:mocks.stop,connectCanvas:mocks.connectCanvas,restoreSecret:mocks.restoreSecret});mocks.run.mockResolvedValue(report([]));
+  mocks.factory.mockReturnValue({run:mocks.run,stop:mocks.stop,resumeCanvasBackground:mocks.resume,connectCanvas:mocks.connectCanvas,restoreSecret:mocks.restoreSecret});mocks.run.mockResolvedValue(report([]));
+  mocks.resume.mockResolvedValue(null);
   mocks.connectCanvas.mockResolvedValue({status:"success",code:null,connectionId:"c"});
   mocks.restoreSecret.mockResolvedValue({status:"success",code:null,connectionId:"c"});
 });

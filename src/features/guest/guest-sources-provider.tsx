@@ -117,8 +117,21 @@ export function GuestSourcesProvider({children,siteKey}:{children:ReactNode;site
     }
     function dispose(){
       if(!session.active)return;session.active=false;availabilityVersion++;session.pending=null;
-      verificationVersion++;bootstrap?.abort();coordinator.stop();credentials.clear();
+      verificationVersion++;bootstrap?.abort();coordinator.stop({preserveCanvasBackground:true});credentials.clear();
       setReady(null);setState(value=>({...initial(),draftEpoch:value.draftEpoch+1}));
+    }
+    async function restoreOrRefresh(){
+      if(!current())return;
+      session.busy=true;
+      publish({busy:true});
+      try{
+        const recovered=await coordinator.resumeCanvasBackground();
+        if(!current())return;
+        if(recovered){publish({report:recovered});return;}
+      }catch(error){publish({actionOutcome:failure(codeOf(error))});return;}
+      finally{session.busy=false;publish({busy:false});}
+      const saved=snapshot.current;
+      if(saved?.datasetId===lifecycle!.datasetId){const sources=staleSources(saved);if(sources.length)await run({automatic:true,sources});}
     }
     const session:Owned={coordinator,active:true,busy:false,pending:null,verification:false,dispose,availability,execute,run,verify,cancel};
     owned.current=session;
@@ -129,8 +142,7 @@ export function GuestSourcesProvider({children,siteKey}:{children:ReactNode;site
     queueMicrotask(()=>{
       if(!current())return;
       setState(value=>({...initial(),draftEpoch:value.draftEpoch}));setReady(lifecycle);void availability();
-      const saved=snapshot.current;
-      if(saved?.datasetId===lifecycle.datasetId){const sources=staleSources(saved);if(sources.length)void run({automatic:true,sources});}
+      void restoreOrRefresh();
     });
     return ()=>{retire();dispose();document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",pagehide);if(owned.current===session)owned.current=null;};
   },[lifecycle]);

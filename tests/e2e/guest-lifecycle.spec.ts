@@ -1,10 +1,69 @@
 import {expect,test} from "@playwright/test";
 import {serializeGuestBackup} from "../../src/lib/guest/backup";
 import {guestSnapshotFixture} from "../helpers/guest-fixtures";
+import type {SubmissionSyncRequestV1} from "../../src/lib/extension-protocol/submission-status";
 import {bootstrapGuestFixture,finishGuestVerification,resetGuestAdmission,sealGuestJourney} from "./fixtures/guest-session";
 import {connectCanvas,holdCanvasStatus,installLifecycleSources,localData,privateData,releaseCanvasStatus} from "./fixtures/guest-lifecycle";
 
 test.beforeEach(async({context})=>{await resetGuestAdmission(context);});
+test("reopening Kairos applies an admitted Canvas background result once",async({page,context})=>{
+  test.setTimeout(90_000);
+  let canvasJob:SubmissionSyncRequestV1|null=null;
+  let starts=0,returned=0,acknowledged=0,finished=false;
+  await context.exposeBinding("canvasBackgroundFixture",async(_source,request:{type:string;requestId:string;payload?:SubmissionSyncRequestV1})=>{
+    const envelope={source:"kairos-extension",protocolVersion:1,requestId:request.requestId};
+    if(request.type==="CANVAS_BACKGROUND_PROBE")return {...envelope,type:"CANVAS_BACKGROUND_CAPABILITY",supported:true};
+    const state={...envelope,type:"CANVAS_BACKGROUND_STATE"};
+    if(request.type==="CANVAS_BACKGROUND_START"){
+      starts++;canvasJob=request.payload??null;return {...state,status:"pending"};
+    }
+    if(request.type==="CANVAS_BACKGROUND_ACK"){
+      if(request.requestId===canvasJob?.requestId){acknowledged++;canvasJob=null;}
+      return {...state,status:"missing"};
+    }
+    if(request.requestId!==canvasJob?.requestId)return {...state,status:"missing"};
+    if(!finished)return {...state,status:"pending"};
+    returned++;
+    return {...state,status:"complete",payload:{
+      protocolVersion:1,requestId:canvasJob.requestId,results:canvasJob.assignments.map(locator=>({
+        ...locator,state:"graded",isLate:false,isMissing:false,submittedAt:null,checkedAt:new Date().toISOString(),extractorVersion:"background-fixture",
+      })),
+    }};
+  });
+  await context.addInitScript(()=>{
+    const fixture=(window as unknown as {canvasBackgroundFixture(value:unknown):Promise<unknown>}).canvasBackgroundFixture;
+    window.addEventListener("message",event=>{
+      if(event.source!==window||event.origin!==location.origin||event.data?.source!=="kairos-page"||
+         !["CANVAS_BACKGROUND_PROBE","CANVAS_BACKGROUND_START","CANVAS_BACKGROUND_READ","CANVAS_BACKGROUND_ACK"].includes(event.data.type))return;
+      void fixture(event.data).then(response=>window.postMessage(response,location.origin));
+    });
+  });
+  const first=await sealGuestJourney(page);
+  await installLifecycleSources(page);await page.goto("/guest/sources");await connectCanvas(page);
+  const before=await localData(page);
+  expect(before.statuses).toEqual([]);
+  await page.getByRole("button",{name:"Sync Canvas",exact:true}).click();
+  await expect.poll(()=>starts).toBe(1);
+  await page.close();
+  finished=true;
+  const reopened=await context.newPage();
+  const second=await sealGuestJourney(reopened);
+  await reopened.goto("/guest/sources");
+  await expect(reopened.getByText("Canvas status sync complete",{exact:true})).toBeVisible();
+  const after=await localData(reopened);
+  expect(after.datasetId).toBe(before.datasetId);
+  expect(after.statuses).toHaveLength(10);
+  expect(after.statuses.every(row=>row.state==="graded")).toBe(true);
+  expect(returned).toBe(1);
+  expect(acknowledged).toBe(1);
+  await reopened.reload();
+  await expect(reopened.getByRole("button",{name:"Sync sources",exact:true})).toBeEnabled();
+  expect((await localData(reopened)).statuses).toEqual(after.statuses);
+  expect(starts).toBe(1);
+  expect(returned).toBe(1);
+  expect([...first.forbidden,...second.forbidden]).toEqual([]);
+});
+
 test("Stop waiting aborts a held server read and ignores a late verification rejection",async({page})=>{
   const capture=await sealGuestJourney(page);await installLifecycleSources(page);
   await page.addInitScript(()=>{const original=window.fetch;window.fetch=(input,init)=>{if(String(input).includes("/api/guest/sources/canvas/feed"))init?.signal?.addEventListener("abort",()=>sessionStorage.setItem("guest-server-aborted","yes"));return original(input,init);};});

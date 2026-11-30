@@ -4,6 +4,7 @@ import {allStores,emptySnapshot,idbRequest,openDatabase,persistSnapshot,prepareS
 import {GUEST_LEASE_MS,GUEST_RUN_DEADLINE_MS,GUEST_MAX_SECRET_CHARACTERS} from "./limits";
 import {guestPreferencesSchema,guestStageSchema,guestUtcDateSchema,guestUuidSchema} from "./schema";
 import {applyChanges,initialStage,updateStage} from "./store-data";
+import {clearCanvasBackground,clearCanvasBackgroundAck,completeCanvasBackground,forgetCanvasBackground,readCanvasBackground,readCanvasBackgroundAck,rememberCanvasBackground} from "./store-canvas-background";
 import {activeLease,authorizationTime,commitFence,invalid,register,sameRun,validateMembers,type StoredRequest} from "./store-runs";
 import type {GuestRunIdentity,GuestSnapshot,GuestStore} from "./types";
 
@@ -66,6 +67,12 @@ export async function openGuestStore(options:{name?:string;uuid?:()=>string;now?
     },
     releaseRun:run=>endRun({...run}),invalidateRun:run=>endRun({...run}),
     registerRequest(request,nowMs){request=structuredClone(request);return write(async(tx,m)=>register(tx,m,await readSnapshot(tx,m),request,()=>authorizationTime(nowMs,now)));},
+    rememberCanvasBackground(request,remainingKeys,nowMs){request=structuredClone(request);remainingKeys=[...remainingKeys];return write(async(tx,m)=>rememberCanvasBackground(tx,m,await readSnapshot(tx,m),request,remainingKeys,authorizationTime(nowMs,now)));},
+    readCanvasBackground(datasetId,nowMs){return transaction(db,publicStores,"readonly",async tx=>readCanvasBackground(tx,await readMetadata(tx),datasetId,authorizationTime(nowMs,now)));},
+    completeCanvasBackground(jobId,result,nowMs,check){result=structuredClone(result);return write(async(tx,m)=>completeCanvasBackground(tx,m,jobId,result,authorizationTime(nowMs,now),uuid,now,check));},
+    forgetCanvasBackground(jobId){return write(async tx=>forgetCanvasBackground(tx,jobId));},
+    readCanvasBackgroundAck(nowMs){return transaction(db,["metadata"],"readonly",tx=>readCanvasBackgroundAck(tx,authorizationTime(nowMs,now)));},
+    clearCanvasBackgroundAck(jobId){return write(async tx=>clearCanvasBackgroundAck(tx,jobId));},
     markStageAttempt(run,connectionId,generation,stage,at){
       run={...run};return write(async(tx,m)=>{
         const snapshot=await readSnapshot(tx,m);if(!sameRun(m.lease,run)||!activeLease(m.lease,now()))return false;
@@ -107,10 +114,10 @@ export async function openGuestStore(options:{name?:string;uuid?:()=>string;now?
       tx.objectStore("credentials").delete(connectionId);return saved;
     });},
     disconnect(connectionId,generation){return write(async(tx,m)=>{
-      const snapshot=await readSnapshot(tx,m);connected(snapshot,connectionId,generation);
+      const snapshot=await readSnapshot(tx,m);const connection=connected(snapshot,connectionId,generation);
       const assignments=snapshot.assignments.filter(a=>a.sourceConnectionId!==connectionId),ids=new Set(assignments.map(a=>a.id));
       const saved=writeSnapshot(tx,{...snapshot,connections:snapshot.connections.filter(c=>c.id!==connectionId),courses:snapshot.courses.filter(c=>c.sourceConnectionId!==connectionId),assignments,statuses:snapshot.statuses.filter(s=>ids.has(s.assignmentId)),syncStates:snapshot.syncStates.filter(s=>s.sourceConnectionId!==connectionId)},m);
-      tx.objectStore("credentials").delete(connectionId);return saved;
+      tx.objectStore("credentials").delete(connectionId);if(connection.kind==="canvas")clearCanvasBackground(tx);return saved;
     });},
     replaceDataset(backup,datasetId){
       backup=parseGuestBackup(JSON.stringify(backup));
@@ -121,12 +128,12 @@ export async function openGuestStore(options:{name?:string;uuid?:()=>string;now?
           connections:backup.data.connections.map(c=>({...c,id:remap(c.id),generation:1})),courses:backup.data.courses.map(c=>({...c,sourceConnectionId:remap(c.sourceConnectionId)})),
           assignments:backup.data.assignments.map(a=>({...a,sourceConnectionId:remap(a.sourceConnectionId)})),syncStates:backup.data.syncStates.map(s=>({...s,sourceConnectionId:remap(s.sourceConnectionId)}))};
         if(snapshot.datasetId===datasetId)invalid();m.lease=null;m.generation=0;
-        const saved=writeSnapshot(tx,snapshot,m);tx.objectStore("credentials").clear();tx.objectStore("requests").clear();return saved;
+        const saved=writeSnapshot(tx,snapshot,m);tx.objectStore("credentials").clear();tx.objectStore("requests").clear();clearCanvasBackground(tx);return saved;
       });
     },
     clear(datasetId){return write(async(tx,m)=>{
       ownDataset(m,datasetId);const snapshot=emptySnapshot(uuid());if(snapshot.datasetId===datasetId)invalid();m.lease=null;m.generation=0;
-      const saved=writeSnapshot(tx,snapshot,m);tx.objectStore("credentials").clear();tx.objectStore("requests").clear();return saved;
+      const saved=writeSnapshot(tx,snapshot,m);tx.objectStore("credentials").clear();tx.objectStore("requests").clear();clearCanvasBackground(tx);return saved;
     });},
     close(){listeners.clear();channel?.close();db.close();},
   };
