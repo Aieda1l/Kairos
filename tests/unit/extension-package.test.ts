@@ -119,8 +119,8 @@ function packageExtension(directory:string,timezone="UTC"){
   expect(result.status,result.stdout+result.stderr).toBe(0);
   const artifacts=path.join(directory,"artifacts/firefox");
   return {
-    runtime:fs.readFileSync(path.join(artifacts,"kairos-bridge-0.4.0.zip")),
-    source:fs.readFileSync(path.join(artifacts,"kairos-bridge-0.4.0-source.zip")),
+    runtime:fs.readFileSync(path.join(artifacts,"kairos-bridge-0.5.0.zip")),
+    source:fs.readFileSync(path.join(artifacts,"kairos-bridge-0.5.0-source.zip")),
     checksums:fs.readFileSync(path.join(artifacts,"SHA256SUMS"),"utf8"),
   };
 }
@@ -149,7 +149,7 @@ describe("Firefox release archives",()=>{
   });
 
   it.each([
-    "kairos-bridge-0.4.0.zip","kairos-bridge-0.4.0-source.zip","SHA256SUMS","runtime/manifest.json",
+    "kairos-bridge-0.5.0.zip","kairos-bridge-0.5.0-source.zip","SHA256SUMS","runtime/manifest.json",
   ])("rejects linked artifact file %s without overwriting its external target",artifact=>{
     const directory=fixture();
     const outside=temporaryRoot();
@@ -196,7 +196,7 @@ describe("Firefox release archives",()=>{
     }
     const manifest=JSON.parse(members.get("manifest.json")!.bytes.toString("utf8"));
     expect(manifest.browser_specific_settings.gecko.id).toBe("kairos-local@kairos");
-    expect(manifest.version).toBe("0.4.0");
+    expect(manifest.version).toBe("0.5.0");
   });
 
   it("reviewer_archive_has_complete_protocol_sources_and_lockfile",()=>{
@@ -308,8 +308,8 @@ describe("Firefox release archives",()=>{
     expect(second.source.equals(first.source)).toBe(true);
     expect(second.checksums).toBe(first.checksums);
     expect(first.checksums).toBe(
-      sha256(first.runtime)+"  kairos-bridge-0.4.0.zip\n"+
-      sha256(first.source)+"  kairos-bridge-0.4.0-source.zip\n",
+      sha256(first.runtime)+"  kairos-bridge-0.5.0.zip\n"+
+      sha256(first.source)+"  kairos-bridge-0.5.0-source.zip\n",
     );
     for(const archive of [first.runtime,first.source]){
       for(const entry of unzip(archive).values()){
