@@ -4,6 +4,14 @@ Version **0.4.0 is published** at [Kairos Bridge on Mozilla Add-ons](https://add
 
 The downloaded XPI is file **5111578**, SHA-256 **`7f28cbdacf44aba62466e34bb508d2a2026eaa4059e32a5511b94416b15abf64`**. Its executable files match the immutable reviewed runtime ZIP; the manifest differs only in JSON formatting. Signing records are present and PKCS7 content verification passes; Firefox trust/installation is operator evidence. The API's `is_mozilla_signed_extension` flag means a Mozilla-internal certificate, not ordinary AMO signing. Keep the original unsigned runtime/source ZIPs and their hashes unchanged; the signed XPI is separate. `amo-metadata.json` records evidence and prepared owner copy, not an API submission payload.
 
+## 0.5.0 release candidate
+
+The candidate adds recovery for one already-started Canvas submission-status batch in a guest workspace. The signed-in Canvas tab holds its normalized result in memory for up to two minutes. Reopening the same guest workspace saves the result once and acknowledges it. The add-on ID, host access, required data permissions and browser version floors match 0.4.0.
+
+On November 30, a live Firefox desktop test used the merged implementation from `3abca59` with a temporary add-on. Kairos closed before any status was saved. The signed-in Canvas tab finished one real read while Kairos was closed. Reopening the guest workspace saved and acknowledged the status. The normal signed upgrade from 0.4.0 is pending.
+
+The prepared listing text in `amo-metadata.json` describes guest storage and the Canvas recovery window. Its publication evidence refers to the existing 0.4.0 listing.
+
 ## Post-publication listing disclosure
 
 Rechecked October 15 at 18:13 UTC: the operator added the disclosure below to the public description and set the homepage to `https://mykairos.me`. The API also exposes `https://mykairos.me` as the support URL. The description links to the full HTTPS privacy policy. This closes the missing public-disclosure task; a separate privacy-policy API field remains unset, and no separate support form is required by this project. The operator reports those dedicated fields were unavailable in Developer Hub. No agent edits to the remote listing were made.
@@ -35,7 +43,7 @@ The exact manifest host permissions are:
 
 The production message origin is exactly `https://mykairos.me`. There are no wildcard HTTPS recipients. The page bridge validates origin, message source, and protocol schema before forwarding messages. Source reads use authenticated, same-site browser requests; Firefox supplies the existing session internally. The extension does not export cookies, UW/Canvas/Gradescope passwords, CSRF tokens, authorization headers, names, emails, account/user IDs, or raw authenticated HTML/API responses to Kairos. Source HTML/API results are parsed inside the extension and only the normalized fields below cross the bridge. It does not submit assignments, upload work, change grades, or alter source settings.
 
-Kairos receives these responses on its page and can save the normalized coursework for the signed-in Kairos account. Website account authentication and other Kairos connectors are separate from this extension. Review the public [privacy policy](https://mykairos.me/privacy) together with this material before submission; the controller owns final website/policy alignment.
+Kairos receives the normalized responses in its page. It saves them to the hosted account in account mode and to local browser storage in guest mode. Website account authentication and other Kairos connectors are separate from this extension. Review the public [privacy policy](https://mykairos.me/privacy) alongside this material before submission.
 
 ## Actual bridge fields and data declaration
 
@@ -54,7 +62,7 @@ Classification rationale: coursework/status/grades and course/assignment resourc
 
 ## Reproduce and inspect the packages
 
-Use Node **22.13+ within the Node 22 branch**; this workflow was tested on **22.23.2**. The locked `addons-linter` parser dependencies require this patch-level floor, so the project's broader `engines.node: >=22` is not sufficient for earlier Node 22 patch releases. Use the included actual root `package.json`, `package-lock.json`, and `tsconfig.json`, and the root build scripts. The build reads the shipped TypeScript config explicitly so an extraction cannot inherit another project's compiler settings or skip config lookup inside `node_modules`. It disables inferred strict-mode directives and emits one explicit `"use strict";` banner, preserving strict runtime behavior consistently across extraction locations. The source archive includes every extension source module, all three shared protocol modules, the imported shared submission-status type module, static extension files, and this review material. It intentionally omits application/server code, fixtures, tests, environment files, credentials, dependencies, generated bundles, and artifacts because none is needed to build the five bundles.
+Use Node **22.13+ within the Node 22 branch**; this workflow was tested on **22.23.2**. The locked `addons-linter` parser dependencies require this patch-level floor, so the project's broader `engines.node: >=22` is not sufficient for earlier Node 22 patch releases. Use the included actual root `package.json`, `package-lock.json`, and `tsconfig.json`, and the root build scripts. The build reads the shipped TypeScript config explicitly so an extraction cannot inherit another project's compiler settings or skip config lookup inside `node_modules`. It disables inferred strict-mode directives and emits one explicit `"use strict";` banner, preserving strict runtime behavior consistently across extraction locations. The source archive includes every extension source module, the four shared protocol modules, the imported shared submission-status type module, static extension files, and this review material. It intentionally omits application/server code, fixtures, tests, environment files, credentials, dependencies, generated bundles, and artifacts because none is needed to build the five bundles.
 
 From an extracted reviewer-source archive:
 
@@ -71,8 +79,8 @@ The packager validates resolved output destinations before building: linked outp
 
 Archive members have fixed Unix regular-file mode `0644` on every host; generated files also request `0644` filesystem permissions (Windows applies its native ACL semantics). Generated output is ignored under `artifacts/firefox/`:
 
-- `kairos-bridge-0.4.0.zip` — unsigned runtime submission input.
-- `kairos-bridge-0.4.0-source.zip` — reviewer build source.
+- `kairos-bridge-0.5.0.zip` — unsigned runtime submission input.
+- `kairos-bridge-0.5.0-source.zip` — reviewer build source.
 - `SHA256SUMS` — SHA-256 of those two archives, one filename per line.
 - `runtime/` — regenerated allowlisted runtime tree used by `lint:extension`; stale files are removed before linting. Extension lint treats warnings as errors. Generated artifacts are also excluded from the application ESLint command.
 

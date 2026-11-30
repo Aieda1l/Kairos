@@ -40,7 +40,7 @@ describe("Firefox manifest",()=>{
 
   it("manifest_preserves_id_and_origins",()=>{
     const manifest=JSON.parse(fs.readFileSync(path.join(process.cwd(),"extension/firefox/manifest.json"),"utf8"));
-    expect(manifest.version).toBe("0.4.0");
+    expect(manifest.version).toBe("0.5.0");
     expect(manifest.browser_specific_settings.gecko).toEqual({
       id:"kairos-local@kairos",
       strict_min_version:"140.0",
@@ -68,6 +68,8 @@ describe("Firefox manifest",()=>{
       required:["websiteContent","browsingActivity"],
     });
     const metadata=JSON.parse(fs.readFileSync(path.join(process.cwd(),"extension/firefox/amo-metadata.json"),"utf8"));
+    expect(metadata.version).toBe(manifest.version);
+    expect(metadata.publicationEvidence.version).toBe("0.4.0");
     expect(metadata.dataCollectionPermissions).toEqual({required:["websiteContent","browsingActivity"]});
   });
 });
