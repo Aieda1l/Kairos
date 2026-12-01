@@ -146,7 +146,7 @@ it("lets a user stop a held sync without reviving verification, then run again",
 it("rejects callbacks captured by a retired dataset instead of dispatching them on the replacement",async()=>{
   let captured:ReturnType<typeof useGuestSources>|null=null;
   function Harness(){const sources=useGuestSources();useEffect(()=>{if(sources.ready&&!captured)captured=sources;},[sources]);return <GuestSyncControls/>;}
-  const fake=mount(guestSnapshot(),<Harness/>);await waitFor(()=>expect(screen.getByRole("button",{name:"Sync sources"})).toBeEnabled());
+  const fake=mount(guestSnapshot(),<Harness/>);await waitFor(()=>expect(captured?.ready).toBe(true));
   const retired=captured!;await act(async()=>fake.replace({...guestSnapshot(),datasetId:"22222222-2222-4222-8222-222222222222"}));
   await act(async()=>{await retired.connectCanvas({value:"old-dataset-private",remember:false});await retired.run();});
   expect(mocks.connectCanvas).not.toHaveBeenCalled();expect(mocks.run).not.toHaveBeenCalled();
