@@ -26,6 +26,13 @@ it("renders the public homepage without requiring a session",async()=>{
   expect(screen.getByRole("link",{name:/open kairos/i})).toHaveAttribute("href","/upcoming");
 });
 
+it("provides section links for the mobile layout",async()=>{
+  render(await HomePage());
+  const navigation=screen.getByRole("navigation",{name:"Explore Kairos",hidden:true});
+  expect(within(navigation).getByRole("link",{name:"How it works",hidden:true})).toHaveAttribute("href","#how-it-works");
+  expect(within(navigation).getByRole("link",{name:"Sources",hidden:true})).toHaveAttribute("href","#sources");
+});
+
 it("shows a labeled sample with readable coursework and no interactive controls",async()=>{
   render(await HomePage());
   const sample=screen.getByRole("region",{name:/sample dashboard/i});

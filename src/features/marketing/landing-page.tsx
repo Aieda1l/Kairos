@@ -45,6 +45,10 @@ export function LandingPage({ guestEnabled }: LandingProps) {
             <DashboardPreview />
           </div>
         </section>
+        <nav className="landing-mobile-nav landing-wrap" aria-label="Explore Kairos">
+          <a href="#how-it-works">How it works</a>
+          <a href="#sources">Sources</a>
+        </nav>
         <section id="how-it-works" className="landing-wrap landing-section">
           <h2>How Kairos works</h2>
           <ol className="landing-steps">
