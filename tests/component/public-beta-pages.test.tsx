@@ -19,11 +19,14 @@ afterEach(cleanup);
 
 it("public_pages_explain_UW_first_open_identity_optional_calendar",async()=>{
   render(await HomePage());
-  expect(screen.getByRole("heading",{name:"Kairos"})).toBeInTheDocument();
+  expect(screen.getByRole("heading",{level:1,name:/See what.s due/i})).toBeInTheDocument();
   expect(screen.getByText(/assignment dashboard/i)).toHaveTextContent(/Canvas.*Gradescope.*Ed/i);
   expect(screen.getByText(/UW-first/i)).toHaveTextContent(/Google.*Microsoft/i);
   expect(screen.getByText(/calendar connections are optional/i)).toHaveTextContent(/separate.*sign-in/i);
-  expect(screen.getByRole("link",{name:/sign in/i})).toHaveAttribute("href","/sign-in?returnTo=/upcoming");
+  for(const link of screen.getAllByRole("link",{name:/^sign in/i})){
+    expect(link).toHaveAttribute("href","/sign-in?returnTo=/upcoming");
+  }
+  expect(screen.getByRole("link",{name:/Mozilla Add-ons/i})).toHaveAttribute("href","https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/");
   const navigation=screen.getByRole("navigation",{name:"Legal and contact"});
   for(const [label,path] of [["Privacy","/privacy"],["Terms","/terms"],["Support","/support"],["Security","/security"]]){
     expect(within(navigation).getByRole("link",{name:label})).toHaveAttribute("href",path);
@@ -97,10 +100,10 @@ it("contact_links_never_publish_personal_destination",async()=>{
 it("public_routes_render_information_without_session_or_client_javascript",async()=>{
   const SupportPage=await publicPage("support");
   const SecurityPage=await publicPage("security");
-  for(const [element,title] of [[await HomePage(),"Kairos"],[<PrivacyPage key="privacy"/>,"Privacy"],[<TermsPage key="terms"/>,"Terms"],[<SupportPage key="support"/>,"Support"],[<SecurityPage key="security"/>,"Security"]] as const){
+  for(const [element,title] of [[await HomePage(),/See what.s due/i],[<PrivacyPage key="privacy"/>,"Privacy"],[<TermsPage key="terms"/>,"Terms"],[<SupportPage key="support"/>,"Support"],[<SecurityPage key="security"/>,"Security"]] as const){
     const html=renderToStaticMarkup(element);
     const document=new DOMParser().parseFromString(html,"text/html");
-    expect(document.querySelector("main h1")?.textContent).toBe(title);
+    expect(document.querySelector("main h1")?.textContent).toMatch(title);
     expect(document.querySelector("main")?.textContent!.length).toBeGreaterThan(300);
     expect(document.querySelector('a[href="/privacy"]')).not.toBeNull();
     expect(document.querySelector('a[href="/support"]')).not.toBeNull();

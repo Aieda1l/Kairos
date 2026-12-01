@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import {render,screen} from "@testing-library/react";
+import {render,screen,within} from "@testing-library/react";
 import {expect,it,vi} from "vitest";
-vi.mock("@/lib/guest/server/feature",()=>({getGuestEnabled:async()=>false}));
+const {getGuestEnabled}=vi.hoisted(()=>({getGuestEnabled:vi.fn(async()=>false)}));
+vi.mock("@/lib/guest/server/feature",()=>({getGuestEnabled}));
 import HomePage from "@/app/page";
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
@@ -20,9 +21,31 @@ it("distinguishes guest local storage, transient processing, private backups and
 
 it("renders the public homepage without requiring a session",async()=>{
   render(await HomePage());
-  expect(screen.getByRole("heading",{name:"Kairos"})).toBeInTheDocument();
+  expect(screen.getByRole("heading",{level:1,name:/See what.s due/i})).toBeInTheDocument();
   expect(screen.getByText(/not affiliated with or endorsed by the University of Washington/i)).toBeInTheDocument();
-  expect(screen.getAllByRole("link",{name:/sign in|open kairos/i})).toHaveLength(2);
+  expect(screen.getByRole("link",{name:/open kairos/i})).toHaveAttribute("href","/upcoming");
+});
+
+it("shows a labeled sample with readable coursework and no interactive controls",async()=>{
+  render(await HomePage());
+  const sample=screen.getByRole("region",{name:/sample dashboard/i});
+  for(const source of ["Canvas","Gradescope","Ed"]){
+    expect(within(sample).getByText(source)).toBeVisible();
+  }
+  expect(sample.querySelector('a[href],button,input,select,textarea,summary,[contenteditable="true"],[tabindex]:not([tabindex="-1"]),[role="button"],[role="link"]')).toBeNull();
+});
+
+it("shows guest entry only when available",async()=>{
+  const {container,rerender}=render(await HomePage());
+  expect(container.querySelector('a[href="/guest/upcoming"]')).toBeNull();
+  getGuestEnabled.mockResolvedValueOnce(true);
+  rerender(await HomePage());
+  const guestLinks=screen.getAllByRole("link",{name:/try without an account|explore guest mode/i});
+  expect(guestLinks).toHaveLength(2);
+  expect(screen.getByRole("link",{name:"Try without an account"})).toBeInTheDocument();
+  for(const link of guestLinks){
+    expect(link).toHaveAttribute("href","/guest/upcoming");
+  }
 });
 
 it("renders privacy and terms pages while signed out",()=>{
