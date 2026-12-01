@@ -1,14 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import type { Assignment } from "@/lib/assignments/types";
-import { formatDueDate } from "@/lib/dates/format";
-import { AssignmentStatusBadge } from "./assignment-status-badge";
-import { SourceBadge } from "./source-badge";
+import { AssignmentRowContent } from "./assignment-row-content";
 import { AssignmentDetailDialog } from "./assignment-detail-dialog";
 
 export function AssignmentRow({assignment,timeZone}:{assignment:Assignment;timeZone:string}){
   const [open,setOpen]=useState(false);
+  const contentId=useId();
   return (
     <>
       <article className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex-row sm:items-center">
@@ -17,14 +16,11 @@ export function AssignmentRow({assignment,timeZone}:{assignment:Assignment;timeZ
           className="min-w-0 flex-1 rounded-lg text-left"
           onClick={()=>setOpen(true)}
           aria-label={`View ${assignment.title} details`}
+          aria-describedby={contentId}
         >
-          <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">{assignment.courseName}</p>
-          <h3 className="truncate font-semibold">{assignment.title}</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">{formatDueDate(assignment.dueAt,timeZone)}</p>
+          <div id={contentId}><AssignmentRowContent assignment={assignment} timeZone={timeZone}/></div>
         </button>
         <div className="flex flex-wrap items-center gap-2">
-          <SourceBadge source={assignment.source}/>
-          <AssignmentStatusBadge assignment={assignment}/>
           {assignment.sourceUrl&&(
             <a
               href={assignment.sourceUrl}

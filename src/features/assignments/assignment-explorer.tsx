@@ -2,6 +2,9 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Surface } from "@/components/ui/surface";
+import { Button } from "@/components/ui/button";
 import type { Assignment } from "@/lib/assignments/types";
 import { groupUpcoming } from "@/lib/assignments/queries";
 import type { DueGroup } from "@/lib/dates/classify-due-date";
@@ -51,24 +54,27 @@ export function AssignmentExplorer({
     (!filters.search||`${a.title} ${a.courseName}`.toLowerCase().includes(filters.search.toLowerCase()))
   ),[assignments,filters]);
   const groups=groupUpcoming(filtered,now,timeZone);
+  const hasUpcoming=order.some(group=>groups[group].length>0);
+  const hasFilters=Boolean(filters.course||filters.source||filters.search);
+  const allGroups=groupUpcoming(assignments,now,timeZone);
+  const hasAnyUpcoming=order.some(group=>allGroups[group].length>0);
 
   if(assignments.length===0){
     return (
       <div className="space-y-5">
         {controls}
-        <div className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center">
-          <h2 className="font-semibold">No assignments yet</h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">Connect a source or run a sync to fill your dashboard.</p>
-          <Link className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-[var(--accent-foreground)]" href={sourcesHref}>Connect a source</Link>
-        </div>
+        <EmptyState title="No assignments yet" description="Connect a source to bring your coursework together." action={<Link href={sourcesHref} className="inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-[var(--accent-foreground)]">Connect a source</Link>}/>
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
-      {controls}
+      <Surface className="p-4">{controls}</Surface>
       <AssignmentFilterBar courses={courses} value={filters} onChange={setFilters}/>
+      {!hasUpcoming&&(hasFilters&&hasAnyUpcoming
+        ? <EmptyState title="No matching assignments" description="Try another search or clear your filters." action={<Button type="button" onClick={()=>setFilters({course:"",source:"",search:""})}>Clear filters</Button>}/>
+        : <EmptyState title="Nothing upcoming" description="There are no upcoming assignments to show."/>)}
       {order.map(key=>groups[key].length>0&&(
         <section key={key}>
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">

@@ -123,3 +123,33 @@ it("refreshes server-rendered assignments after a successful deadline sync",asyn
   expect(statusSyncNow).toHaveBeenCalledTimes(1);
   expect(requests.mock.calls[0][0]).toBe('/api/sync-all/start');
 });
+
+it("offers to clear filters when no upcoming assignments match",async()=>{
+  const user=userEvent.setup();
+  render(<AssignmentExplorer assignments={groupedItems} timeZone="America/Los_Angeles" now={new Date("2026-10-03T19:00:00Z")} canvasConnected/>);
+  await user.type(screen.getByLabelText("Search"),"unmatched");
+  expect(screen.getByRole("heading",{name:"No matching assignments"})).toBeVisible();
+  await user.click(screen.getByRole("button",{name:"Clear filters"}));
+  expect(screen.getByText("Overdue homework")).toBeVisible();
+});
+
+it("distinguishes resolved assignments from a workspace with no imports",()=>{
+  render(<AssignmentExplorer assignments={[items[0]]} timeZone="America/Los_Angeles" canvasConnected/>);
+  expect(screen.getByRole("heading",{name:"Nothing upcoming"})).toBeVisible();
+});
+
+it("clears controlled guest filters through the callback",async()=>{
+  const user=userEvent.setup();
+  const onFiltersChange=vi.fn();
+  render(<AssignmentExplorer assignments={groupedItems} timeZone="America/Los_Angeles" canvasConnected syncControls={null} sourcesHref="/guest/sources" filters={{course:"Math",source:"canvas",search:"missing"}} onFiltersChange={onFiltersChange}/>);
+  await user.click(screen.getByRole("button",{name:"Clear filters"}));
+  expect(onFiltersChange).toHaveBeenCalledWith({course:"",source:"",search:""});
+});
+
+it("keeps same-title assignments from different sources independent",()=>{
+  const sameTitle=[{...items[1],title:"Shared title",source:"canvas" as const,sourceUrl:"https://example.com/canvas"},{...items[1],id:"other",externalId:"other",title:"Shared title",source:"gradescope" as const,sourceUrl:"https://example.com/gradescope"}];
+  render(<AssignmentExplorer assignments={sameTitle} timeZone="America/Los_Angeles" canvasConnected/>);
+  expect(screen.getAllByRole("button",{name:"View Shared title details"})).toHaveLength(2);
+  expect(screen.getByRole("link",{name:"Open Shared title in canvas"})).toHaveAttribute("href","https://example.com/canvas");
+  expect(screen.getByRole("link",{name:"Open Shared title in gradescope"})).toHaveAttribute("href","https://example.com/gradescope");
+});
