@@ -1,4 +1,5 @@
 "use client";
+import {ConnectionCard} from "@/components/ui/connection-card";
 import {getRecoveryNotice,recoveryFromResponse,readRecoveryBody,RecoveryRequestError,type RecoveryNotice} from '@/lib/recovery/presentation';
 import {RecoveryPrompts} from '@/features/recovery/recovery-prompts';
 import { useRef,useState } from "react";
@@ -95,14 +96,8 @@ export function CanvasSourceCard({connection:initial,onConnected}:{connection:So
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Canvas</h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">Use your private Canvas calendar feed. Your UW password is never requested.</p>
-        </div>
-        <SourceStatus connection={connection}/>
-      </div>
+    <ConnectionCard title="Canvas" description="Use your private Canvas calendar feed. Your UW password is never requested." status={<SourceStatus connection={connection}/>}>
+      <p className="text-sm text-[var(--muted)]">Copy your calendar feed URL from Canvas, test it, then connect to import deadlines.</p>
       <div className="mt-5">
         <Label htmlFor="canvas-feed">Canvas calendar feed URL</Label>
         <MemoryInput
@@ -124,6 +119,6 @@ export function CanvasSourceCard({connection:initial,onConnected}:{connection:So
       {error&&<Alert className="mt-4 border-[var(--danger)]">{error}</Alert>}
       {recovery&&<div className="mt-4"><RecoveryPrompts notices={[recovery]} onRetry={()=>retryAction.current==='test'?test():retryAction.current==='connect'?connect():sync()}/></div>}
       {summary&&<div className="mt-4"><SyncSummaryView summary={summary}/></div>}
-    </section>
+    </ConnectionCard>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import {ConnectionCard} from "@/components/ui/connection-card";
 import {RecoveryPrompts} from '@/features/recovery/recovery-prompts';
 import {getRecoveryNotice} from '@/lib/recovery/presentation';
 
@@ -49,18 +50,9 @@ export function GradescopeSourceCard(){
     else await gradescope.syncNow();
   }
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Gradescope</h2>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            Read assignment dates, submission state, and published grades from an open, signed-in Gradescope tab in this browser.
-            Kairos never asks for your Gradescope password.
-          </p>
-        </div>
-        <SourceStatus connection={statusConnection}/>
-      </div>
+    <ConnectionCard title="Gradescope" description="Read assignment dates, submission state, and published grades from an open, signed-in Gradescope tab in this browser. Kairos never asks for your Gradescope password." status={<SourceStatus connection={statusConnection}/>}>
 
+      <p className="text-sm text-[var(--muted)]">Open Gradescope in a supported browser with Kairos Bridge, sign in, then discover and choose your courses.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a
           className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-medium"
@@ -141,6 +133,6 @@ export function GradescopeSourceCard(){
       {gradescope.message&&!recovery&&(
         <Alert className="mt-4 border-[var(--danger)]">{gradescope.message}</Alert>
       )}
-    </section>
+    </ConnectionCard>
   );
 }

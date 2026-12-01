@@ -5,3 +5,5 @@ it("shows successful sync status with text",()=>{render(<SourceStatus connection
 it("keeps partial parse warnings visible after navigation",()=>{render(<SourceStatus connection={{...base,lastSyncStatus:"success",lastErrorCode:"PARTIAL_PARSE"}}/>);expect(screen.getByText(/Synced with warnings/)).toBeInTheDocument();});
 
 it("keeps partial sync warnings visible after navigation",()=>{render(<SourceStatus connection={{...base,lastSyncStatus:"success",lastErrorCode:"PARTIAL_SYNC"}}/>);expect(screen.getByText(/Synced with warnings/)).toBeInTheDocument();});
+
+it("shows the previous success alongside the latest failed attempt",()=>{render(<SourceStatus connection={{...base,lastSyncStatus:"error",lastErrorCode:"SERVICE_UNAVAILABLE"}}/>);expect(screen.getByText(/Last successful sync/)).toBeInTheDocument();expect(screen.getByText(/Latest sync needs attention/)).toBeInTheDocument();});

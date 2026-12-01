@@ -1,4 +1,5 @@
 "use client";
+import {ConnectionCard} from "@/components/ui/connection-card";
 import {RecoveryPrompts} from '@/features/recovery/recovery-prompts';
 import {getRecoveryNotice} from '@/lib/recovery/presentation';
 
@@ -75,16 +76,7 @@ export function EdSourceCard(){
     else if(ed.recoveryOperation==='selection')await saveSelection();
     else await ed.syncNow();
   }
-  return <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h2 className="text-lg font-semibold">Ed</h2>
-        <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-          Read visible Ed Lessons through Ed&apos;s API. The connector is read-only, and the API token stays in Kairos&apos;s local credential store.
-        </p>
-      </div>
-      <SourceStatus connection={statusConnection}/>
-    </div>
+  return <ConnectionCard title="Ed" description="Read visible Ed Lessons through Ed?s API. The connector is read-only, and the API token stays in Kairos?s local credential store." status={<SourceStatus connection={statusConnection}/>}>
 
     <div className="mt-4 grid max-w-xl gap-2">
       <label className="text-sm font-medium" htmlFor="ed-api-token">Ed API token</label>
@@ -147,5 +139,5 @@ export function EdSourceCard(){
     {ed.message&&!recovery&&<Alert className="mt-4">{ed.message}</Alert>}
     {recovery&&<div className="mt-4"><RecoveryPrompts notices={[recovery]} onRetry={retry}/></div>}
     {draftMessage&&<Alert className="mt-4">{draftMessage}</Alert>}
-  </section>;
+  </ConnectionCard>;
 }

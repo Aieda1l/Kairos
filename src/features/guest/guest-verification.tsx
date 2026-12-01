@@ -17,7 +17,7 @@ export function GuestVerification({siteKey,onProof,onCancel,busy=false}:{siteKey
     id.current=widgetId;
     return ()=>{active=false;api.remove(widgetId);id.current=null;};
   },[ready,siteKey]);
-  return <section aria-label="Guest verification" className="space-y-3 rounded-xl border border-[var(--border)] p-4">
+  return <section aria-label="Guest verification" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
     <h2 className="font-semibold">Verify to use live source reads</h2>
     <p className="text-sm text-[var(--muted)]">Verification enables temporary guest access. Saved coursework stays in this browser.</p>
     {siteKey?<><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={()=>setReady(true)}/><div ref={element} aria-label="Guest human verification" className="min-h-[140px] w-[150px]"/></>:<p role="alert">Verification is temporarily unavailable. Try again later.</p>}

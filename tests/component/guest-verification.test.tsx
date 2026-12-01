@@ -24,3 +24,10 @@ it("expires proof and never submits it automatically on widget errors",async()=>
   const proof=vi.fn();render(<GuestVerification siteKey="public-only" onProof={proof} onCancel={vi.fn()}/>);await act(async()=>script.ready());
   await act(async()=>{(options.callback as (v:string)=>void)("token");(options["expired-callback"] as ()=>void)();});expect(screen.getByRole("button",{name:"Verify and continue"})).toBeDisabled();expect(proof).not.toHaveBeenCalled();
 });
+
+it("keeps cancellation available when verification is unavailable",async()=>{
+  const cancel=vi.fn();render(<GuestVerification siteKey="" onProof={vi.fn()} onCancel={cancel}/>);
+  expect(screen.getByRole("alert")).toHaveTextContent(/temporarily unavailable/i);
+  expect(screen.getByRole("button",{name:"Verify and continue"})).toBeDisabled();
+  await userEvent.click(screen.getByRole("button",{name:"Cancel verification"}));expect(cancel).toHaveBeenCalledOnce();
+});

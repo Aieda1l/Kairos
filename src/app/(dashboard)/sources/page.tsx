@@ -17,11 +17,19 @@ export default async function SourcesPage(){
         Bring deadlines into one dashboard. Sensitive source credentials are encrypted before hosted storage.
       </p>
     </header>
+    <nav aria-label="Sources sections" className="mb-6 flex flex-wrap gap-3 text-sm font-medium">
+      <a className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2" href="#coursework-sources">Coursework sources</a>
+      <a className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2" href="#calendar-destinations">Calendar destinations</a>
+    </nav>
+    <section id="coursework-sources" aria-labelledby="coursework-heading" className="mb-8">
+      <h2 id="coursework-heading" className="text-xl font-semibold">Coursework sources</h2>
+      <p className="mb-4 mt-1 text-sm text-[var(--muted)]">Bring coursework into Kairos from your providers.</p>
     <div className="grid gap-4">
       <CanvasSourceCard connection={canvas}/>
       <GradescopeSourceCard/>
       <EdSourceCard/>
     </div>
+    </section>
     <CalendarDestinations/>
   </div>;
 }
