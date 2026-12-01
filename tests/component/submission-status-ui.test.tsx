@@ -79,10 +79,16 @@ describe("SubmissionStatusControl",()=>{
     expect(harness.syncNow).toHaveBeenCalledTimes(1);
   });
 
+  it("names the Kairos extension when Canvas detection has no other message",()=>{
+    harness.current.extensionDetected=false;
+    render(<SubmissionStatusControl/>);
+    expect(screen.getByRole("status")).toHaveTextContent("Kairos extension not detected");
+  });
+
   it.each([
     [{phase:"syncing",message:""},"Syncing submission status…"],
-    [{phase:"error",message:"Firefox extension not detected"},"Firefox extension not detected"],
-    [{phase:"error",message:"Open Canvas in Firefox, then try again."},"Open Canvas in Firefox, then try again."],
+    [{phase:"error",message:"Kairos extension not detected"},"Kairos extension not detected"],
+    [{phase:"error",message:"Open Canvas in your browser, then try again."},"Open Canvas in your browser, then try again."],
     [{phase:"error",message:"Sign in to Canvas, then retry."},"Sign in to Canvas, then retry."],
     [{phase:"partial",message:"18 of 20 submission statuses updated"},"18 of 20 submission statuses updated"],
   ])("surfaces actionable sync state %#",(patch,label)=>{

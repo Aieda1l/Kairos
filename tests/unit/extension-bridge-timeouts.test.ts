@@ -32,7 +32,7 @@ describe("extension bridge default timeouts",()=>{
 
     await vi.advanceTimersByTimeAsync(1);
     expect(state()).toBe("rejected");
-    await expect(promise).rejects.toMatchObject({code:"EXTENSION_UNAVAILABLE"});
+    await expect(promise).rejects.toMatchObject({code:"EXTENSION_UNAVAILABLE",message:"Kairos extension not detected"});
   });
 
   it("times out a submission batch after 30 seconds by default",async()=>{
@@ -52,6 +52,6 @@ describe("extension bridge default timeouts",()=>{
 
     await vi.advanceTimersByTimeAsync(1);
     expect(state()).toBe("rejected");
-    await expect(promise).rejects.toMatchObject({code:"EXTENSION_TIMEOUT"});
+    await expect(promise).rejects.toMatchObject({code:"EXTENSION_TIMEOUT",message:"Kairos extension timed out."});
   });
 });

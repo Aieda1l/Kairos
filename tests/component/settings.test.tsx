@@ -81,7 +81,8 @@ it("offers timezone persistence and Canvas submission-status diagnostics",async(
   expect(screen.getByText("Refresh when older than")).toBeInTheDocument();
   expect(screen.getByText("15 minutes")).toBeInTheDocument();
   expect(screen.getByText("Last successful refresh")).toBeInTheDocument();
-  expect(screen.getByText("Firefox extension")).toBeInTheDocument();
+  expect(screen.getByText("Kairos Bridge")).toBeInTheDocument();
+  expect(screen.getByText(/open, signed-in Canvas tab in this browser/i)).toBeInTheDocument();
   expect(screen.getByText("Connected")).toBeInTheDocument();
 });
 
@@ -95,7 +96,6 @@ it('shows only the supplied identity summary, separate calendar consent and exis
   expect(screen.getByText(/calendar permissions.*separately/i)).toBeInTheDocument();
   expect(screen.queryByText('not-shared')).not.toBeInTheDocument();
   expect(screen.queryByText(/installed version/i)).not.toBeInTheDocument();
-  expect(screen.getByText(/public.*listing.*pending/i)).toBeInTheDocument();
   await user.click(screen.getByRole('button',{name:'Sign out'}));
   expect(signOut).toHaveBeenCalledWith({redirectTo:'/sign-in'});
 });

@@ -160,7 +160,7 @@ export function SettingsContent({account={name:null,email:null,identityProvider:
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
           <div className="mb-4">
             <h2 className="font-medium">Submission status</h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">Firefox reads status from an open signed-in Canvas tab; Kairos never stores your Canvas session.</p>
+            <p className="mt-1 text-sm text-[var(--muted)]">Kairos Bridge reads status from an open, signed-in Canvas tab in this browser.</p>
           </div>
           <dl>
             <DiagnosticRow label="Automatic refresh" value={enabled===false?'Off':'On'}/>
@@ -170,12 +170,11 @@ export function SettingsContent({account={name:null,email:null,identityProvider:
               value={submissionSync.lastSuccessfulAt?new Date(submissionSync.lastSuccessfulAt).toLocaleString():"Never"}
             />
             <DiagnosticRow
-              label="Firefox extension"
+              label="Kairos Bridge"
               value={submissionSync.extensionDetected||gradescope.extensionDetected?"Connected":browserRelevant?"Not detected":"Not needed for current features"}
             />
           </dl>
           <label className="mt-4 flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={enabled} disabled={preferenceSaving} onChange={event=>void savePreference(event.target.checked)}/>Enable browser submission refresh</label>
-          <p className="mt-3 text-sm text-[var(--muted)]">The public Firefox add-on listing is pending review. Check the extension popup locally for version details.</p>
         </section>
 
         <DeleteAccountControl/>

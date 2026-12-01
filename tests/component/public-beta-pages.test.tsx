@@ -50,6 +50,10 @@ it("policy_explains_extension_data_and_deletion_limits",()=>{
   const bridge=screen.getByRole("region",{name:/Firefox bridge:/i});
   expect(bridge.textContent).toMatch(/published.*0\.4\.0/i);
   expect(within(bridge).getByRole("link",{name:"published on Mozilla Add-ons"})).toHaveAttribute("href","https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/");
+  const chromium=screen.getByRole("region",{name:"Chromium bridge for Canvas"});
+  expect(chromium.textContent).toMatch(/canvas\.uw\.edu and mykairos\.me/);
+  expect(chromium.textContent).toMatch(/Canvas tab presence.*normalized submission states/);
+  expect(chromium.textContent).toMatch(/Hosted mode saves results to your Kairos account.*Guest mode saves results in your browser/);
   expect(text).toMatch(/earlier development builds.*installed.*version.*compatibility/i);
   expect(text).toMatch(/not-shared/);
   expect(text).toMatch(/local.*popup.*installed version/i);

@@ -84,14 +84,14 @@ export function isSubmissionStatusStale(
 }
 
 function messageForError(code: SubmissionSyncErrorCode | null): string {
-  const safe=getRecoveryNotice(code);if(safe)return safe.message;
+  const safe=getRecoveryNotice(code,{source:'submission'});if(safe)return safe.message;
   switch (code) {
     case "EXTENSION_UNAVAILABLE":
-      return "Firefox extension not detected";
+      return "Kairos extension not detected";
     case "EXTENSION_TIMEOUT":
-      return "Firefox extension timed out.";
+      return "Kairos extension timed out.";
     case "CANVAS_TAB_UNAVAILABLE":
-      return "Open Canvas in Firefox, then try again.";
+      return "Open Canvas in your browser, then try again.";
     case "CANVAS_SIGNED_OUT":
       return "Sign in to Canvas, then retry.";
     case "CANVAS_NETWORK_ERROR":
@@ -110,7 +110,7 @@ function messageForError(code: SubmissionSyncErrorCode | null): string {
 function messageForFailureDiagnostic(code: z.infer<typeof submissionFailureDiagnosticSchema>, httpStatus?: number): string {
   switch (code) {
     case "FETCH_EXCEPTION":
-      return "Firefox could not complete the Canvas request. Reload the Canvas tab and try again.";
+      return "The Canvas request could not be completed. Reload the Canvas tab and try again.";
     case "HTTP_429":
       return "Canvas is rate-limiting submission status requests. Wait a minute and retry.";
     case "HTTP_5XX":
@@ -179,7 +179,7 @@ async function startSyncRequest(runId?:string) {
   });
   const body = await readJson(response);
   if (!response.ok) {
-    throw new RecoveryRequestError(recoveryFromResponse(body,response),"Submission status sync could not start.");
+    throw new RecoveryRequestError(recoveryFromResponse(body,response,undefined,'submission'),"Submission status sync could not start.");
   }
   return startResponseSchema.parse(body);
 }
@@ -199,7 +199,7 @@ async function completeSyncRequest(input: {
   });
   const body = await readJson(response);
   if (!response.ok) {
-    throw new RecoveryRequestError(recoveryFromResponse(body,response),"Submission status could not be saved.");
+    throw new RecoveryRequestError(recoveryFromResponse(body,response,undefined,'submission'),"Submission status could not be saved.");
   }
   return completeResponseSchema.parse(body);
 }
@@ -246,12 +246,12 @@ export function SubmissionStatusProvider({
         setExtensionVersion(null);
         setCanvasTabDetected(null);
         if (error instanceof ExtensionBridgeError) {
-          setMessage(messageForError(error.code) || "Firefox extension could not be reached. Verify the extension and retry.");
+          setMessage(messageForError(error.code) || "Kairos extension could not be reached. Verify the extension and retry.");
           throw error;
         }
         const unavailable = new ExtensionBridgeError(
           "EXTENSION_UNAVAILABLE",
-          "Firefox extension not detected",
+          "Kairos extension not detected",
         );
         setMessage(unavailable.message);
         throw unavailable;
@@ -284,7 +284,7 @@ export function SubmissionStatusProvider({
           if (!extension.canvasTabDetected) {
             throw new ExtensionBridgeError(
               "CANVAS_TAB_UNAVAILABLE",
-              "Open Canvas in Firefox, then try again.",
+              "Open Canvas in your browser, then try again.",
             );
           }
 
@@ -356,7 +356,7 @@ export function SubmissionStatusProvider({
       }
     } catch (error: unknown) {
       setPhase("error");
-      const notice=error instanceof RecoveryRequestError?error.notice:error instanceof ExtensionBridgeError?getRecoveryNotice(error.code):getRecoveryNotice('SERVICE_UNAVAILABLE');
+      const notice=error instanceof RecoveryRequestError?error.notice:error instanceof ExtensionBridgeError?getRecoveryNotice(error.code,{source:'submission'}):getRecoveryNotice('SERVICE_UNAVAILABLE');
       setRecovery(notice);
       if(notice?.retryAfterSeconds)blockedUntil.current=Date.now()+notice.retryAfterSeconds*1000;
       if(notice?.key==='SYNC_RECOVERY_REQUIRED')blockedUntil.current=Infinity;

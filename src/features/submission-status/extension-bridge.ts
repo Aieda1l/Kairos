@@ -87,7 +87,9 @@ function bridgeRoundTrip(
         reject(
           new ExtensionBridgeError(
             "EXTENSION_UNAVAILABLE",
-            "Firefox extension not detected",
+            request.type.startsWith("CANVAS_BACKGROUND_")
+              ? "Firefox extension not detected"
+              : "Kairos extension not detected",
           ),
         ),
       );
@@ -138,12 +140,12 @@ export async function pingKairosExtension(
       requestId,
     },
     "EXTENSION_UNAVAILABLE",
-    "Firefox extension not detected",
+    "Kairos extension not detected",
     timeoutMs,
   );
 
   if (response.type !== "PONG") {
-    throw new ExtensionBridgeError("INVALID_RESULT", "Firefox extension returned an invalid response.");
+    throw new ExtensionBridgeError("INVALID_RESULT", "Kairos extension returned an invalid response.");
   }
 
   return {
@@ -167,7 +169,7 @@ export async function syncExtensionBatch(
       payload,
     },
     "EXTENSION_TIMEOUT",
-    "Firefox extension timed out.",
+    "Kairos extension timed out.",
     timeoutMs,
   );
 
@@ -175,7 +177,7 @@ export async function syncExtensionBatch(
     response.type !== "SYNC_SUBMISSION_STATUS_RESULT" ||
     response.payload.requestId !== payload.requestId
   ) {
-    throw new ExtensionBridgeError("INVALID_RESULT", "Firefox extension returned an invalid response.");
+    throw new ExtensionBridgeError("INVALID_RESULT", "Kairos extension returned an invalid response.");
   }
 
   return response.payload;
