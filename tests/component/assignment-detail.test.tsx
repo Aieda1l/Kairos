@@ -34,3 +34,12 @@ it("focuses the current view when the open assignment row is removed", async () 
   rerender(<main tabIndex={-1}/>);
   await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
 });
+
+it("shows missing and late flags in the detail when reported",async()=>{
+  const flagged={...item,submissionStatus:{...item.submissionStatus!,state:"not_submitted" as const,isMissing:true,isLate:true}};
+  render(<AssignmentRow assignment={flagged} timeZone="UTC"/>);
+  await userEvent.click(screen.getByRole("button",{name:"View Homework 3 details"}));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Not submitted");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Missing");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Late");
+});
