@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
+import {addMonths,differenceInCalendarMonths,format,parse} from "date-fns";
 import {prepareFixtureUser,waitForAppHydration} from "./helpers";
 
 test("connect Canvas, sync once, and see one assignment in every view",async({page,context})=>{
   await prepareFixtureUser(context);
-  // The Canvas fixture is due in October 2026; keep the calendar in that month.
-  await page.clock.setFixedTime(new Date("2026-10-15T12:00:00Z"));
-
   const secret="fixture-secret-never-echo";
   const responseBodies:string[]=[];
   page.on("response",async response=>{
@@ -36,6 +34,18 @@ test("connect Canvas, sync once, and see one assignment in every view",async({pa
     page.waitForURL("**/calendar"),
     page.getByRole("link",{name:"Calendar"}).click(),
   ]);
+  // Keep the browser and server clocks aligned, then navigate to the fixed fixture date.
+  const monthHeading=page.getByRole("heading",{level:2,name:/^[A-Za-z]+ \d{4}$/});
+  const fixtureMonth=new Date(2026,9,1);
+  let displayedMonth=parse(await monthHeading.innerText(),"MMMM yyyy",fixtureMonth);
+  const distance=differenceInCalendarMonths(fixtureMonth,displayedMonth);
+  const monthStep=distance<0?-1:1;
+  const monthButton=page.getByRole("button",{name:distance<0?"Previous month":"Next month"});
+  for(let i=0;i<Math.abs(distance);i++){
+    displayedMonth=addMonths(displayedMonth,monthStep);
+    await monthButton.click();
+    await expect(monthHeading).toHaveText(format(displayedMonth,"MMMM yyyy"));
+  }
   await expect(page.getByRole("button",{name:/Fixture Homework/})).toBeVisible();
 
   await Promise.all([
