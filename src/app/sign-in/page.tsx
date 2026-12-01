@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {Surface} from "@/components/ui/surface";
+import {PageHeading} from "@/components/ui/page-heading";
 import {safeReturnTo} from "@/lib/auth/return-to";
 import {identitySignInFailureMessage} from '@/lib/recovery/presentation';
 import {AuthInitiationForm} from "@/features/auth/auth-initiation-form";
@@ -28,8 +30,8 @@ export default async function SignInPage({searchParams}:SignInPageProps){
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16">
       <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">Sign in to Kairos</h1>
-      <p className="mt-3 text-[var(--muted)]">Choose the account you want to use for your Kairos identity.</p>
+      <Surface variant="solid" className="mt-8 p-6 sm:p-8">
+      <PageHeading title="Sign in to Kairos" description="Choose the account you want to use for your Kairos identity."/>
       {errorMessage&&(
         <p role="alert" className="mt-5 rounded-lg border border-red-400/60 p-4 text-sm">
           {errorMessage}
@@ -39,6 +41,7 @@ export default async function SignInPage({searchParams}:SignInPageProps){
         <AuthInitiationForm siteKey={siteKey} returnTo={returnTo}/>
       </div>
       <p className="mt-6 text-sm leading-6 text-[var(--muted)]">Calendar permissions are connected separately after sign-in.</p>
+      </Surface>
     </main>
   );
 }

@@ -35,3 +35,8 @@ describe('shared managed auth initiation widget',()=>{
     for(const button of screen.getAllByRole('button'))expect(button).toBeDisabled();
   });
 });
+it('shows an unavailable state when the public widget configuration is blank',()=>{
+  render(<AuthInitiationForm siteKey="  " returnTo="/sources"/>);
+  expect(screen.getByRole('status')).toHaveTextContent(/verification is unavailable/i);
+  expect(screen.getByRole('button',{name:'Continue with Google'})).toBeDisabled();
+});

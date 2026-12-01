@@ -102,3 +102,15 @@ test('an existing session bypasses sign-in and retains the safe return path',asy
   await page.goto('/sign-in?returnTo=/sources');
   await expect(page).toHaveURL('http://127.0.0.1:3000/sources');
 });
+
+
+test('narrow sign-in reserves verification space and retains the requested return path',async({page})=>{
+  await page.setViewportSize({width:375,height:667});
+  await controlledWidget(page,'missing');
+  await page.goto('/sign-in?returnTo=%2Fsources');await waitForAppHydration(page);
+  await expect(page.getByLabel('Human verification')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Continue with Google'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Continue with Microsoft'})).toBeDisabled();
+  await expect(page.locator('input[name="returnTo"]')).toHaveValue('/sources');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

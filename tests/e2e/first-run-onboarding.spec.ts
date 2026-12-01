@@ -22,7 +22,7 @@ test('new-user direct dashboard entry redirects to optional setup',async({page,c
   await prepareFixtureUser(context,browserName==='firefox'?'bob':'alice','new');
   await page.goto('/calendar');await waitForAppHydration(page);
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByRole('heading',{name:'Welcome to Kairos'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up: Timezone'})).toBeVisible();
   expect(await (await context.request.get('/api/settings/submission-status')).json()).toEqual({enabled:false});
   await page.getByRole('button',{name:'Continue',exact:true}).click();
   const install=page.getByRole('link',{name:'Install from Mozilla Add-ons'});

@@ -216,3 +216,12 @@ it.each([false,true])('stale defer cannot write accepted submission preference %
   expect(await screen.findByText(/progress changed/i)).toBeVisible();expect(enabled).toBe(accepted);expect(state.status).toBe('active');
   expect(requests.filter(r=>r.path==='/api/settings/submission-status'&&r.method==='PUT')).toHaveLength(0);
 });
+
+it('focuses the current step heading and identifies progress after advancing',async()=>{
+  mount();
+  expect(screen.getByRole('heading',{name:'Set up: Timezone'})).toHaveFocus();
+  expect(screen.getByText('1. Timezone')).toHaveAttribute('aria-current','step');
+  await click('Continue');
+  expect(screen.getByRole('heading',{name:'Set up: Firefox'})).toHaveFocus();
+  expect(screen.getByText('2. Firefox')).toHaveAttribute('aria-current','step');
+});

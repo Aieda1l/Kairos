@@ -18,7 +18,11 @@ test('optional setup keeps private input in memory, defers, resumes and finishes
   await prepareFixtureUser(context,browserName==='firefox'?'bob':'alice','new');
   expect((await context.request.get('/api/settings/submission-status')).ok()).toBe(true);
   expect(await (await context.request.get('/api/settings/submission-status')).json()).toEqual({enabled:false});
+  await page.setViewportSize({width:375,height:667});
   await page.goto('/onboarding');await waitForAppHydration(page);
+  await expect(page.getByRole('heading',{name:'Set up: Timezone'})).toBeFocused();
+  await expect(page.getByText('1. Timezone',{exact:true})).toHaveAttribute('aria-current','step');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByLabel('Display timezone').fill('Asia/Kathmandu');
   const progress=page.waitForResponse(response=>{
     const request=response.request();if(new URL(response.url()).pathname!=='/api/settings/onboarding'||request.method()!=='PATCH')return false;
@@ -26,6 +30,8 @@ test('optional setup keeps private input in memory, defers, resumes and finishes
   });
   await page.getByRole('button',{name:'Continue',exact:true}).click();expect((await progress).ok()).toBe(true);
   await expect(page.getByRole('heading',{name:'Firefox',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up: Firefox'})).toBeFocused();
+  await expect(page.getByText('2. Firefox',{exact:true})).toHaveAttribute('aria-current','step');
   await expect(page.getByRole('link',{name:'Install from Mozilla Add-ons'})).toHaveAttribute('href','https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/');
   await page.getByRole('button',{name:'Check extension'}).click();await expect(page.getByText(/not detected.*continue/)).toBeVisible();
   },{timeout:phaseTimeout});
@@ -48,6 +54,7 @@ test('optional setup keeps private input in memory, defers, resumes and finishes
   const resumeResponse=await resumed;expect(resumeResponse.status()).toBe(200);
   expect((await resumeResponse.json()).state).toMatchObject({status:'active',currentStep:'canvas'});
   await expect(page.getByRole('heading',{name:'Canvas',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up: Canvas'})).toBeFocused();
   for(let i=0;i<5;i++)await page.getByRole('button',{name:'Skip',exact:true}).click();
   await page.getByRole('button',{name:'Finish setup'}).click();await page.waitForURL('**/upcoming');
   },{timeout:phaseTimeout});

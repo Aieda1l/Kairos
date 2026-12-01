@@ -15,6 +15,8 @@ export function AuthInitiationForm({siteKey,returnTo,action}:{
 }){
   const element=useRef<HTMLDivElement>(null),id=useRef<string|null>(null);
   const [ready,setReady]=useState(false),[token,setToken]=useState("");
+  const [failed,setFailed]=useState(false);
+  const configured=siteKey.trim().length>0;
   const refresh=useCallback(()=>{setToken("");if(id.current)widget()?.reset(id.current);},[]);
   const [state,submit,pending]=useActionState(async(_previous:AuthActionState|null,data:FormData)=>{
     const providers=data.getAll('provider'),provider=providers[0];
@@ -22,21 +24,21 @@ export function AuthInitiationForm({siteKey,returnTo,action}:{
     try{return await (action?action(provider,data):submitPublicSignIn(provider,data,{fetch:(...args)=>window.fetch(...args),navigate:url=>window.location.assign(url),origin:window.location.origin}));}finally{refresh();}
   },null);
   useEffect(()=>{
-    const api=widget();if(!ready||!element.current||!api)return;
+    const api=widget();if(!configured||!ready||!element.current||!api)return;
     const widgetId=api.render(element.current,{
       sitekey:siteKey,action:PUBLIC_AUTH_CHALLENGE_ACTION,appearance:"interaction-only",size:"compact",
-      "response-field":false,callback:(value:string)=>setToken(value),"expired-callback":refresh,
-      "error-callback":()=>setToken(""),"timeout-callback":refresh,
+      "response-field":false,callback:(value:string)=>{setFailed(false);setToken(value);},"expired-callback":refresh,
+      "error-callback":()=>{setToken("");setFailed(true);},"timeout-callback":refresh,
     });
     id.current=widgetId;
     return ()=>{api.remove(widgetId);id.current=null;};
-  },[ready,refresh,siteKey]);
+  },[configured,ready,refresh,siteKey]);
   return <form action={submit} className="space-y-3">
-    <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={()=>setReady(true)}/>
+    {configured&&<Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={()=>setReady(true)}/>}
     <input type="hidden" name="cf-turnstile-response" value={token}/>
     <input type="hidden" name="returnTo" value={returnTo}/>
     <div ref={element} aria-label="Human verification" className="relative mx-auto h-[140px] w-[150px]"/>
-    <p role="status" className="text-sm text-[var(--muted)]">{token?'Verification complete. Choose either sign-in provider.':'Complete verification to continue.'}</p>
+    <p role="status" className="text-sm text-[var(--muted)]">{!configured?'Human verification is unavailable. Please try again later.':token?'Verification complete. Choose either sign-in provider.':failed?'Verification failed. Please try again.':'Complete verification to continue.'}</p>
     {state&&<p role="alert" className="text-sm text-red-600">{state.message}</p>}
     <Button className="w-full" type="submit" name="provider" value="google" disabled={!token||pending}>Continue with Google</Button>
     <Button className="w-full" type="submit" name="provider" value="microsoft-entra-id" variant="secondary" disabled={!token||pending}>Continue with Microsoft</Button>
