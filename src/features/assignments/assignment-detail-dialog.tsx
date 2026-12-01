@@ -55,7 +55,7 @@ export function AssignmentDetailDialog({
       </dl>
       {assignment.sourceUrl&&(
         <a
-          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-white"
+          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-[var(--accent-foreground)]"
           href={assignment.sourceUrl}
           target="_blank"
           rel="noreferrer"
