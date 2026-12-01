@@ -1,0 +1,33 @@
+import {afterAll,expect,it} from "vitest";
+import fs from "node:fs/promises";
+import path from "node:path";
+import {buildChromiumExtension} from "../../scripts/build-chromium-extension.mjs";
+
+let output:string|undefined;
+afterAll(async()=>{
+  if(!output)return;
+  const parent=await fs.realpath(path.resolve("artifacts"));
+  const actual=await fs.realpath(output);
+  if(path.dirname(actual)===parent&&path.basename(actual).startsWith("chromium-build-test-")){
+    await fs.rm(actual,{recursive:true,force:true});
+  }
+});
+
+it("builds only the Canvas runtime and the matching site permissions",async()=>{
+  await fs.mkdir("artifacts",{recursive:true});
+  output=await fs.mkdtemp(path.resolve("artifacts/chromium-build-test-"));
+  const ready=await buildChromiumExtension({outdir:output});
+  expect(ready.outdir).toBe(output);
+  const manifest=JSON.parse(await fs.readFile(path.join(output,"manifest.json"),"utf8"));
+  expect(manifest.manifest_version).toBe(3);
+  expect(manifest.background).toEqual({service_worker:"background.js"});
+  expect(manifest.host_permissions.slice().sort()).toEqual([
+    "http://127.0.0.1/*","http://localhost/*","https://canvas.uw.edu/*","https://mykairos.me/*",
+  ]);
+  expect(manifest.permissions??[]).toEqual([]);
+  expect(manifest.browser_specific_settings).toBeUndefined();
+  expect(manifest.content_scripts.flatMap((script:{js:string[]})=>script.js).sort()).toEqual(["canvas-content.js","kairos-bridge.js"]);
+  const files=(await fs.readdir(output)).sort();
+  expect(files).toEqual(["LICENSE","THIRD_PARTY_NOTICES","background.js","canvas-content.js","icon48.png","icon96.png","kairos-bridge.js","manifest.json"].sort());
+  expect(await fs.readFile(path.join(output,"kairos-bridge.js"),"utf8")).toContain("chrome.runtime.sendMessage");
+});

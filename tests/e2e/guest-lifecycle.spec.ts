@@ -226,7 +226,8 @@ test("a newer lease fences a parsed result held at approval",async({page,context
   const capture=await sealGuestJourney(page);await installLifecycleSources(page);await page.goto("/guest/sources");await connectCanvas(page);const before=await localData(page);
   let seen!:()=>void,release!:()=>void;const received=new Promise<void>(resolve=>{seen=resolve;}),held=new Promise<void>(resolve=>{release=resolve;});
   await page.route("**/api/guest/sources/approve",async route=>{seen();await held;await route.continue().catch(()=>{});});await page.getByRole("button",{name:"Sync Canvas",exact:true}).click();await received;
-  const other=await context.newPage();await sealGuestJourney(other);await other.goto("/guest/sources");
+  // The peer tab only takes a lease. A guest view would also schedule an automatic sync.
+  const other=await context.newPage();await sealGuestJourney(other);await other.goto("/");
   const lease=await other.evaluate(async()=>{const path="/src/lib/guest/store.ts";const {openGuestStore}=await import(/* @vite-ignore */ path) as typeof import("../../src/lib/guest/store");const store=await openGuestStore();try{const nowMs=Date.now()+31000;return await store.beginRun({pageEpoch:crypto.randomUUID(),nowMs,deadlineAtMs:nowMs+180000});}finally{store.close();}});expect(lease).not.toBeNull();
   release();await expect(page.getByRole("button",{name:"Sync sources",exact:true})).toBeEnabled();const after=await localData(other);expect(after.assignments).toEqual(before.assignments);expect((await privateData(other)).metadata[0]).toMatchObject({lease:{runId:lease!.runId}});expect(capture.forbidden).toEqual([]);
 });

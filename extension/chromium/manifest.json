@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Kairos Bridge",
+  "version": "0.5.0",
+  "description": "Lets Kairos read normalized Canvas submission status from an already signed-in Chromium tab.",
+  "minimum_chrome_version": "120",
+  "icons": {"48": "icon48.png", "96": "icon96.png"},
+  "host_permissions": [
+    "https://canvas.uw.edu/*",
+    "https://mykairos.me/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["https://mykairos.me/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["kairos-bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://canvas.uw.edu/*"],
+      "js": ["canvas-content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {"default_title": "Kairos", "default_icon": {"48": "icon48.png", "96": "icon96.png"}}
+}
