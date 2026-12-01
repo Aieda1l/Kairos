@@ -6,7 +6,6 @@ import {D1SettingsRepository} from '@/lib/db/d1/repositories/settings';
 import {dashboardPaths,resolveDashboardEntry} from '@/lib/onboarding/entry';
 import {ReturningRecoveryPrompts} from "@/features/recovery/recovery-prompts";
 import { AppShell } from "@/components/app-shell";
-import { ThemeProvider } from "@/components/theme-provider";
 import { SubmissionStatusProvider } from "@/features/submission-status/submission-status-provider";
 import { GradescopeProvider } from "@/features/gradescope/gradescope-provider";
 import { EdProvider } from "@/features/ed/ed-provider";
@@ -115,30 +114,28 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   return (
-    <ThemeProvider>
-      <CalendarSyncProvider initialConnections={calendarConnections}>
-        <EdProvider connection={edConnection} initialCourses={edCourses} initialSyncState={edSyncState}>
-          <GradescopeProvider
-            connection={gradescopeConnection}
-            initialCourses={gradescopeCourses}
-            initialSyncState={gradescopeSyncState}
+    <CalendarSyncProvider initialConnections={calendarConnections}>
+      <EdProvider connection={edConnection} initialCourses={edCourses} initialSyncState={edSyncState}>
+        <GradescopeProvider
+          connection={gradescopeConnection}
+          initialCourses={gradescopeCourses}
+          initialSyncState={gradescopeSyncState}
+        >
+          <SubmissionStatusProvider
+            enabled={Boolean(canvasConnection && canvasConnection.enabled && hasEligibleCanvasAssignment)}
+            automaticEnabled={submissionEnabled}
+            initialSyncState={canvasSyncState}
           >
-            <SubmissionStatusProvider
-              enabled={Boolean(canvasConnection && canvasConnection.enabled && hasEligibleCanvasAssignment)}
-              automaticEnabled={submissionEnabled}
-              initialSyncState={canvasSyncState}
-            >
-              <AppShell>
-                {onboarding.status!=='active'&&pathname!=='/onboarding'&&<div className="mb-5"><ReturningRecoveryPrompts
-                  onboarding={{status:onboarding.status,revision:onboarding.revision}}
-                  initialSources={[canvasConnection,edConnection,gradescopeConnection].flatMap(source=>source?[{kind:source.kind,enabled:source.enabled,lastSyncCompletedAt:source.lastSyncCompletedAt,lastErrorCode:source.lastErrorCode}]:[])}
-                /></div>}
-                {children}
-              </AppShell>
-            </SubmissionStatusProvider>
-          </GradescopeProvider>
-        </EdProvider>
-      </CalendarSyncProvider>
-    </ThemeProvider>
+            <AppShell>
+              {onboarding.status!=='active'&&pathname!=='/onboarding'&&<div className="mb-5"><ReturningRecoveryPrompts
+                onboarding={{status:onboarding.status,revision:onboarding.revision}}
+                initialSources={[canvasConnection,edConnection,gradescopeConnection].flatMap(source=>source?[{kind:source.kind,enabled:source.enabled,lastSyncCompletedAt:source.lastSyncCompletedAt,lastErrorCode:source.lastErrorCode}]:[])}
+              /></div>}
+              {children}
+            </AppShell>
+          </SubmissionStatusProvider>
+        </GradescopeProvider>
+      </EdProvider>
+    </CalendarSyncProvider>
   );
 }

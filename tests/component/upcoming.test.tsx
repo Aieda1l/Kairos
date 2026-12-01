@@ -53,6 +53,7 @@ it("keeps hosted controls and source navigation by default when empty",()=>{
   render(<AssignmentExplorer assignments={[]} timeZone="America/Los_Angeles" canvasConnected/>);
   expect(screen.getByRole("button",{name:"Sync All"})).toBeInTheDocument();
   expect(screen.getByRole("link",{name:"Connect a source"})).toHaveAttribute("href","/sources");
+  expect(screen.getByRole("link",{name:"Connect a source"})).toHaveClass("text-[var(--accent-foreground)]");
 });
 
 it("collapses sections independently and expands them with the keyboard",async()=>{

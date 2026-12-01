@@ -1,67 +1,176 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-body);
+}
+
+@font-face {
+  font-family: "Geist Sans";
+  src: url("/fonts/geist-sans-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
-  --background: #fafafa;
+  --brand-indigo: #1b1a36;
+  --brand-violet: #9044fb;
+  --brand-lavender: #e8dbfb;
+  --font-body: "Geist Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --background: #f8f7fc;
   --surface: #ffffff;
-  --surface-muted: #f4f4f5;
-  --foreground: #18181b;
-  --muted: #71717a;
-  --border: #e4e4e7;
-  --accent: #4b2e83;
+  --surface-muted: #f1edf8;
+  --foreground: #181421;
+  --muted: #585169;
+  --border: #dfd7eb;
+  --control-border: #857997;
+  --accent: #6325cc;
+  --accent-hover: #501cad;
   --accent-foreground: #ffffff;
-  --danger: #b42318;
-  --success: #28764a;
-  --status-not-submitted-bg: #fef2f2;
-  --status-not-submitted-border: #fecaca;
-  --status-not-submitted-fg: #991b1b;
-  --status-submitted-bg: #eff6ff;
-  --status-submitted-border: #bfdbfe;
-  --status-submitted-fg: #1d4ed8;
-  --status-graded-bg: #f0fdf4;
-  --status-graded-border: #bbf7d0;
-  --status-graded-fg: #166534;
-  --status-excused-bg: #f5f3ff;
-  --status-excused-border: #ddd6fe;
-  --status-excused-fg: #6d28d9;
-  --status-unavailable-bg: #f4f4f5;
-  --status-unavailable-border: #d4d4d8;
-  --status-unavailable-fg: #52525b;
-  --radius: 0.75rem;
+  --accent-surface: #efe6ff;
+  --accent-text: #5c23ba;
+  --focus-ring: #6d28d9;
+
+  --danger: #a2233a;
+  --warning: #7a480a;
+  --success: #176349;
+  --danger-hover: #861b30;
+  --danger-foreground: #ffffff;
+  --disabled-background: var(--surface-muted);
+  --disabled-foreground: var(--muted);
+
+  --status-unavailable-bg: #f1edf8;
+  --status-unavailable-border: #dfd7eb;
+  --status-unavailable-fg: #585169;
+  --status-submitted-bg: #eaf1ff;
+  --status-submitted-border: #bdcef3;
+  --status-submitted-fg: #234a94;
+  --status-graded-bg: #e8f6ef;
+  --status-graded-border: #a9d5c1;
+  --status-graded-fg: #176349;
+  --status-excused-bg: #efe6ff;
+  --status-excused-border: #d8c6f5;
+  --status-excused-fg: #5c23ba;
+  --status-attention-bg: #fff2dc;
+  --status-attention-border: #e5c590;
+  --status-attention-fg: #7a480a;
+  --status-late-bg: #ffead7;
+  --status-late-border: #e6b98f;
+  --status-late-fg: #7a480a;
+  --status-missing-bg: #fff0f2;
+  --status-missing-border: #eab6bf;
+  --status-missing-fg: #a2233a;
+  --status-not-submitted-bg: var(--status-missing-bg);
+  --status-not-submitted-border: var(--status-missing-border);
+  --status-not-submitted-fg: var(--status-missing-fg);
+
+  --control-radius: 0.75rem;
+  --radius: var(--control-radius);
+  --panel-radius: 1rem;
+  --glass-background: color-mix(in srgb, var(--surface) 86%, transparent);
+  --glass-blur: blur(10px);
+  --shadow-panel: 0 1px 2px rgb(27 26 54 / 5%);
+  --shadow-preview: 0 24px 64px rgb(27 26 54 / 18%);
+  --transition-duration: 150ms;
+  --default-transition-duration: var(--transition-duration);
 }
 
-.dark {
+:root.dark {
   color-scheme: dark;
-  --background: #0f0f12;
-  --surface: #18181b;
-  --surface-muted: #27272a;
-  --foreground: #f4f4f5;
-  --muted: #a1a1aa;
-  --border: #3f3f46;
-  --accent: #4b2e83;
-  --accent-foreground: #ffffff;
-  --danger: #ff8a80;
-  --success: #72c69a;
-  --status-not-submitted-bg: #3f1515;
-  --status-not-submitted-border: #7f1d1d;
-  --status-not-submitted-fg: #fecaca;
-  --status-submitted-bg: #172554;
-  --status-submitted-border: #1d4ed8;
-  --status-submitted-fg: #bfdbfe;
-  --status-graded-bg: #052e16;
-  --status-graded-border: #166534;
-  --status-graded-fg: #bbf7d0;
-  --status-excused-bg: #2e1065;
-  --status-excused-border: #6d28d9;
-  --status-excused-fg: #ddd6fe;
-  --status-unavailable-bg: #27272a;
-  --status-unavailable-border: #52525b;
-  --status-unavailable-fg: #d4d4d8;
+  --background: #14111e;
+  --surface: #1d192b;
+  --surface-muted: #292238;
+  --foreground: #f7f4fc;
+  --muted: #beb5cd;
+  --border: #3c3350;
+  --control-border: #9385a9;
+  --accent: #bb9aff;
+  --accent-hover: #caafff;
+  --accent-foreground: #221133;
+  --accent-surface: #36224d;
+  --accent-text: #d4bfff;
+  --focus-ring: #c4a6ff;
+
+  --danger: #ffadb9;
+  --warning: #ffd08c;
+  --success: #89debd;
+  --danger-hover: #ffc8d0;
+  --danger-foreground: #2a1019;
+
+  --status-unavailable-bg: #292238;
+  --status-unavailable-border: #3c3350;
+  --status-unavailable-fg: #beb5cd;
+  --status-submitted-bg: #242e4b;
+  --status-submitted-border: #495f97;
+  --status-submitted-fg: #bacdff;
+  --status-graded-bg: #1a352e;
+  --status-graded-border: #326955;
+  --status-graded-fg: #89debd;
+  --status-excused-bg: #36224d;
+  --status-excused-border: #674c89;
+  --status-excused-fg: #d4bfff;
+  --status-attention-bg: #3b2c1e;
+  --status-attention-border: #775632;
+  --status-attention-fg: #ffd08c;
+  --status-late-bg: #432b20;
+  --status-late-border: #815437;
+  --status-late-fg: #ffd08c;
+  --status-missing-bg: #432531;
+  --status-missing-border: #854b5a;
+  --status-missing-fg: #ffadb9;
+
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 18%);
+  --shadow-preview: 0 24px 64px rgb(0 0 0 / 32%);
 }
 
-* { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--background); color: var(--foreground); }
-body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-a { color: inherit; }
-button, input, select { font: inherit; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 2px; }
+@layer base {
+  html, body {
+    min-height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  :where(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+    accent-color: var(--accent);
+  }
+}
+
+@layer components {
+  .surface-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+    background-color: var(--surface);
+  }
+
+  .surface-panel[data-surface="muted"] {
+    background-color: var(--surface-muted);
+  }
+
+  @supports ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) and (background-color: color-mix(in srgb, white, transparent)) {
+    .surface-panel[data-surface="glass"] {
+      background-color: var(--glass-background);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-duration: 0ms;
+  }
+}

@@ -59,7 +59,7 @@ export function AssignmentExplorer({
         <div className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-center">
           <h2 className="font-semibold">No assignments yet</h2>
           <p className="mt-2 text-sm text-[var(--muted)]">Connect a source or run a sync to fill your dashboard.</p>
-          <Link className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-white" href={sourcesHref}>Connect a source</Link>
+          <Link className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-[var(--accent-foreground)]" href={sourcesHref}>Connect a source</Link>
         </div>
       </div>
     );
