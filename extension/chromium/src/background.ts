@@ -30,8 +30,12 @@ const adapter:BrowserBrokerAdapter={
     return typeof tab?.id==="number"?{id:tab.id}:null;
   },
   sendToCanvasTab:(tabId,request)=>chrome.tabs.sendMessage(tabId,request),
-  findGradescopeTab:async()=>null,
-  sendToGradescopeTab:async()=>{throw new Error("Gradescope is outside Chromium bridge scope.");},
+  findGradescopeTab:async()=>{
+    const tabs=await chrome.tabs.query({url:"https://www.gradescope.com/*"});
+    const tab=tabs.find(candidate=>typeof candidate.id==="number");
+    return typeof tab?.id==="number"?{id:tab.id}:null;
+  },
+  sendToGradescopeTab:(tabId,request)=>chrome.tabs.sendMessage(tabId,request),
 };
 
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
@@ -47,12 +51,12 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(request.type.startsWith("CANVAS_BACKGROUND_"))return error(
       request.requestId,"EXTENSION_UNAVAILABLE","Background Canvas sync is unavailable in this extension.",
     );
-    if(request.type.startsWith("GRADESCOPE_"))return error(
-      request.requestId,"GRADESCOPE_TAB_UNAVAILABLE","Gradescope is unavailable in this extension.",
-    );
     const response=await handleBridgeRequest(request,adapter);
     if(response.type==="ERROR"&&response.errorCode==="CANVAS_TAB_UNAVAILABLE"){
       return error(request.requestId,"CANVAS_TAB_UNAVAILABLE","Open Canvas, then try again.");
+    }
+    if(response.type==="ERROR"&&response.errorCode==="GRADESCOPE_TAB_UNAVAILABLE"){
+      return error(request.requestId,"GRADESCOPE_TAB_UNAVAILABLE","Open Gradescope, then try again.");
     }
     return response;
   })().then(sendResponse).catch(()=>sendResponse(error(

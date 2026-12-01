@@ -2,7 +2,7 @@ export type RecoveryNotice={key:string;message:string;action:'connect'|'verify-e
 import {boundedRetryAfter} from '@/lib/abuse/types';
 
 /** Only fixed, recognized codes choose presentation. Never display response messages. */
-export function getRecoveryNotice(code:unknown,options:{key?:string;retryAfterSeconds?:unknown;source?:'submission'}={}):RecoveryNotice|null{
+export function getRecoveryNotice(code:unknown,options:{key?:string;retryAfterSeconds?:unknown}={}):RecoveryNotice|null{
   if(typeof code!=='string')return null;
   const key=options.key??code;
   const notice=(message:string,action:RecoveryNotice['action'],href?:string):RecoveryNotice=>({key,message,action,...(href?{href}:{})});
@@ -22,21 +22,19 @@ export function getRecoveryNotice(code:unknown,options:{key?:string;retryAfterSe
     case 'UNRECOGNIZED_STATUS':case 'INVALID_RESULT':case 'PARTIAL_SYNC':case 'PARTIAL_PARSE':
       return notice('Some source data could not be recognized or updated. Previously saved data was kept. Retry later; contact support if this continues.','retry');
     case 'EXTENSION_TIMEOUT':
-      if(options.source==='submission'||key==='submission')return notice('Kairos extension timed out. Previously saved data was kept. Retry later.','retry');
-      return notice('Firefox extension timed out. Previously saved data was kept. Retry later.','retry');
+      return notice('Kairos extension timed out. Previously saved data was kept. Retry later.','retry');
     case 'CANVAS_SIGNED_OUT':
       return notice('Sign in to Canvas, then retry. Keep the Canvas tab open in your browser. Previously saved data was kept.','sign-in-and-retry');
     case 'CANVAS_TAB_UNAVAILABLE':
       return notice('Open Canvas in your browser, then try again. Sign in to Canvas before retrying. Previously saved data was kept.','sign-in-and-retry');
     case 'GRADESCOPE_SIGNED_OUT':
-      return notice('Sign in to Gradescope, then retry. Keep the Gradescope tab open in Firefox. Previously saved data was kept.','sign-in-and-retry');
+      return notice('Sign in to Gradescope, then retry. Keep the Gradescope tab open in this browser. Previously saved data was kept.','sign-in-and-retry');
     case 'GRADESCOPE_TAB_UNAVAILABLE':
-      return notice('Open Gradescope in Firefox, then try again. Sign in to Gradescope before retrying. Previously saved data was kept.','sign-in-and-retry');
+      return notice('Open a signed-in Gradescope tab in this browser. If it is already open, check that Kairos Bridge is up to date and reload the Gradescope tab. Previously saved data was kept.','sign-in-and-retry');
     case 'AUTH_REQUIRED':case 'AUTHENTICATION_REQUIRED':
       return notice('Sign in to Kairos again, then retry your action.','sign-in-and-retry','/sign-in');
     case 'EXTENSION_UNAVAILABLE':
-      if(options.source==='submission'||key==='submission')return notice('Kairos extension not detected. Verify it for your enabled browser features.','verify-extension','/settings');
-      return notice('Firefox extension not detected. Verify it for your enabled browser features.','verify-extension','/settings');
+      return notice('Kairos extension not detected. Verify it for your enabled browser features.','verify-extension','/settings');
     case 'RATE_LIMITED':case 'ED_RATE_LIMITED':case 'CALENDAR_RATE_LIMITED':case 'HTTP_429':{
       const seconds=boundedRetryAfter(typeof options.retryAfterSeconds==='number'?options.retryAfterSeconds:NaN);
       const message=code==='RATE_LIMITED'?`Kairos is limiting repeated requests. Try again in ${seconds} seconds. Saved data is retained.`
@@ -60,17 +58,17 @@ export function getRecoveryNotice(code:unknown,options:{key?:string;retryAfterSe
   }
 }
 
-export function recoveryFromResponse(body:unknown,response?:Response,key?:string,source?:'submission'):RecoveryNotice|null{
+export function recoveryFromResponse(body:unknown,response?:Response,key?:string):RecoveryNotice|null{
   const data=body&&typeof body==='object'&&!Array.isArray(body)?body as Record<string,unknown>:{};
   const rawSeconds=Object.hasOwn(data,'retryAfterSeconds')?data.retryAfterSeconds:undefined;
   const header=response?.headers.get('Retry-After');
   const retryAfterSeconds=typeof rawSeconds==='number'?rawSeconds:header&&/^\d+$/.test(header)?Number(header):undefined;
   for(const field of ['code','errorCode','lastErrorCode']){
-    const found=Object.hasOwn(data,field)?getRecoveryNotice(data[field],{key,retryAfterSeconds,source}):null;
+    const found=Object.hasOwn(data,field)?getRecoveryNotice(data[field],{key,retryAfterSeconds}):null;
     if(found)return found;
   }
   const fallback=response?.status===429?'RATE_LIMITED':response?.status===401?'AUTHENTICATION_REQUIRED':response&&response.status>=500?'SERVICE_UNAVAILABLE':null;
-  return getRecoveryNotice(fallback,{key,retryAfterSeconds,source});
+  return getRecoveryNotice(fallback,{key,retryAfterSeconds});
 }
 
 /** Error bodies are optional; HTTP status and Retry-After still carry recovery. */

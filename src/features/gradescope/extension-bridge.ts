@@ -54,13 +54,13 @@ function roundTrip(
       });
     };
     const timeout=window.setTimeout(()=>{
-      finish(()=>reject(new GradescopeBridgeError("EXTENSION_TIMEOUT","Firefox extension timed out.")));
+      finish(()=>reject(new GradescopeBridgeError("EXTENSION_TIMEOUT","Kairos Bridge timed out.")));
     },timeoutMs);
     window.addEventListener("message",onMessage);
     try{
       window.postMessage(request,window.location.origin);
     }catch{
-      finish(()=>reject(new GradescopeBridgeError("EXTENSION_UNAVAILABLE","Firefox extension not detected")));
+      finish(()=>reject(new GradescopeBridgeError("EXTENSION_UNAVAILABLE","Kairos Bridge not detected.")));
     }
   });
 }
@@ -79,7 +79,7 @@ export async function discoverGradescopeExtension(
   },payload.requestId,timeoutMs);
   const parsed=gradescopeBridgeResponseV1Schema.parse(response);
   if(parsed.type!=="GRADESCOPE_DISCOVER_COURSES_RESULT"){
-    throw new GradescopeBridgeError("INVALID_RESULT","Firefox extension returned an invalid Gradescope discovery response.");
+    throw new GradescopeBridgeError("INVALID_RESULT","Kairos Bridge returned an invalid Gradescope discovery response.");
   }
   return parsed.payload;
 }
@@ -98,7 +98,7 @@ export async function syncGradescopeExtensionBatch(
   },payload.requestId,timeoutMs);
   const parsed=gradescopeBridgeResponseV1Schema.parse(response);
   if(parsed.type!=="GRADESCOPE_SYNC_ASSIGNMENTS_RESULT"){
-    throw new GradescopeBridgeError("INVALID_RESULT","Firefox extension returned an invalid Gradescope sync response.");
+    throw new GradescopeBridgeError("INVALID_RESULT","Kairos Bridge returned an invalid Gradescope sync response.");
   }
   return parsed.payload;
 }

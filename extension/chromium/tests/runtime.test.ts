@@ -10,7 +10,7 @@ type Listener=(message:unknown,sender:Record<string,unknown>,sendResponse:(respo
 async function background(){
   let listener:Listener|undefined;
   const query=vi.fn(async()=>[{id:7}]);
-  const sendMessage=vi.fn(async()=>({protocolVersion:1,requestId,results:[],errorCode:null}));
+  const sendMessage=vi.fn(async():Promise<unknown>=>({protocolVersion:1,requestId,results:[],errorCode:null}));
   vi.stubGlobal("chrome",{runtime:{id:"extension-id",onMessage:{addListener:(callback:Listener)=>{listener=callback;}}},tabs:{query,sendMessage}});
   await import("../src/background");
   expect(listener).toBeDefined();
@@ -38,12 +38,13 @@ describe("Chromium background bridge",()=>{
     expect(runtime.query).not.toHaveBeenCalled();
   });
 
-  it("reports Canvas presence and no Gradescope without exposing installed version",async()=>{
+  it("reports Canvas and Gradescope presence without exposing installed version",async()=>{
     const runtime=await background();
     const result=await runtime.dispatch(pageRequest("PING"));
     expect(result.keepsChannel).toBe(true);
-    await expect(result.response).resolves.toMatchObject({type:"PONG",canvasTabDetected:true,gradescopeTabDetected:false,extensionVersion:"not-shared"});
+    await expect(result.response).resolves.toMatchObject({type:"PONG",canvasTabDetected:true,gradescopeTabDetected:true,extensionVersion:"not-shared"});
     expect(runtime.query).toHaveBeenCalledWith({url:"https://canvas.uw.edu/*"});
+    expect(runtime.query).toHaveBeenCalledWith({url:"https://www.gradescope.com/*"});
   });
 
   it("advertises no background support and never dispatches a job",async()=>{
@@ -69,10 +70,28 @@ describe("Chromium background bridge",()=>{
     await expect(result.response).resolves.toMatchObject({type:"ERROR",errorCode:"CANVAS_TAB_UNAVAILABLE",message:"Open Canvas, then try again."});
   });
 
-  it("does not access Gradescope or begin background jobs",async()=>{
+  it("routes a normalized Gradescope discovery request through the broker",async()=>{
     const runtime=await background();
+    runtime.sendMessage.mockResolvedValueOnce({protocolVersion:1,requestId,courses:[],errorCode:null});
     const discovery=await runtime.dispatch(pageRequest("GRADESCOPE_DISCOVER_COURSES",{payload:{protocolVersion:1,requestId}}));
-    await expect(discovery.response).resolves.toMatchObject({type:"ERROR",errorCode:"GRADESCOPE_TAB_UNAVAILABLE"});
+    await expect(discovery.response).resolves.toMatchObject({type:"GRADESCOPE_DISCOVER_COURSES_RESULT",payload:{courses:[]}});
+    expect(runtime.query).toHaveBeenCalledWith({url:"https://www.gradescope.com/*"});
+    expect(runtime.sendMessage).toHaveBeenCalledWith(7,{protocolVersion:1,requestId});
+  });
+
+  it("routes a normalized assignment request and preserves missing-tab errors",async()=>{
+    const runtime=await background();
+    runtime.sendMessage.mockResolvedValueOnce({protocolVersion:1,requestId,courses:[],errorCode:null});
+    const sync=await runtime.dispatch(pageRequest("GRADESCOPE_SYNC_ASSIGNMENTS",{payload:{protocolVersion:1,requestId,courseIds:["123"]}}));
+    await expect(sync.response).resolves.toMatchObject({type:"GRADESCOPE_SYNC_ASSIGNMENTS_RESULT",payload:{courses:[]}});
+    expect(runtime.sendMessage).toHaveBeenCalledWith(7,{protocolVersion:1,requestId,courseIds:["123"]});
+    runtime.query.mockResolvedValueOnce([]);
+    const missing=await runtime.dispatch(pageRequest("GRADESCOPE_DISCOVER_COURSES",{payload:{protocolVersion:1,requestId}}));
+    await expect(missing.response).resolves.toMatchObject({type:"ERROR",errorCode:"GRADESCOPE_TAB_UNAVAILABLE",message:"Open Gradescope, then try again."});
+  });
+
+  it("does not begin background jobs",async()=>{
+    const runtime=await background();
     const job=await runtime.dispatch(pageRequest("CANVAS_BACKGROUND_START",{payload}));
     await expect(job.response).resolves.toMatchObject({type:"ERROR"});
     expect(runtime.sendMessage).not.toHaveBeenCalled();

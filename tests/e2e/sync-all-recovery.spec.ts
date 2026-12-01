@@ -317,7 +317,7 @@ test('known-unready Canvas and Gradescope automatic checks admit no starts and a
   });
   await page.goto('/sources');
   await waitForAppHydration(page);
-  await expect(page.getByText('Firefox extension detected · open a signed-in Gradescope tab to connect.')).toBeVisible();
+  await expect(page.getByText('Kairos Bridge detected. Open a signed-in Gradescope tab to connect.')).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(starts).toEqual([]);
   expect(dispatches).toEqual([]);

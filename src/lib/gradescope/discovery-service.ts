@@ -40,9 +40,9 @@ export class GradescopeDiscoveryServiceError extends Error{
 
 function discoveryFailureMessage(code:GradescopeSyncErrorCode):string{
   switch(code){
-    case "EXTENSION_UNAVAILABLE":return "Firefox extension not detected";
-    case "EXTENSION_TIMEOUT":return "Firefox extension timed out.";
-    case "GRADESCOPE_TAB_UNAVAILABLE":return "Open Gradescope in Firefox, then try again.";
+    case "EXTENSION_UNAVAILABLE":return "Kairos Bridge not detected.";
+    case "EXTENSION_TIMEOUT":return "Kairos Bridge timed out.";
+    case "GRADESCOPE_TAB_UNAVAILABLE":return "Open a signed-in Gradescope tab in this browser.";
     case "GRADESCOPE_SIGNED_OUT":return "Sign in to Gradescope, then retry.";
     case "GRADESCOPE_NETWORK_ERROR":return "Gradescope could not be reached. Try again.";
     case "GRADESCOPE_PARSE_ERROR":return "Gradescope course data could not be recognized. The connector may need an update.";
