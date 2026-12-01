@@ -32,6 +32,24 @@ it('uses the actual AUTH_REQUIRED runtime code without exposing server text',()=
 it.each(['CANVAS_SIGNED_OUT','GRADESCOPE_SIGNED_OUT'])(
   '%s asks for a signed-in tab and retry',code=>expect(getRecoveryNotice(code)).toMatchObject({action:'sign-in-and-retry',message:expect.stringMatching(/sign in.*retry/i)}),
 );
+it.each(['EXTENSION_UNAVAILABLE','EXTENSION_TIMEOUT','CANVAS_SIGNED_OUT','CANVAS_TAB_UNAVAILABLE'])(
+  '%s gives Canvas browser-neutral recovery guidance',code=>{
+    const notice=getRecoveryNotice(code,{key:'submission'});
+    expect(notice?.message).not.toMatch(/Firefox|add-on listing/i);
+    expect(notice?.message).toMatch(/Canvas|Kairos extension/i);
+  },
+);
+it('keeps the recovery code while selecting Canvas-specific extension wording from a response',()=>{
+  expect(recoveryFromResponse({code:'EXTENSION_UNAVAILABLE'},undefined,undefined,'submission')).toMatchObject({
+    key:'EXTENSION_UNAVAILABLE',message:expect.stringMatching(/Kairos extension not detected/),
+  });
+  expect(recoveryFromResponse({code:'SYNC_RECOVERY_REQUIRED'},undefined,undefined,'submission')?.key).toBe('SYNC_RECOVERY_REQUIRED');
+});
+it.each(['EXTENSION_UNAVAILABLE','EXTENSION_TIMEOUT','GRADESCOPE_SIGNED_OUT','GRADESCOPE_TAB_UNAVAILABLE'])(
+  '%s preserves Firefox-specific Gradescope recovery guidance',code=>{
+    expect(getRecoveryNotice(code,{key:'gradescope'})?.message).toMatch(/Firefox/i);
+  },
+);
 it('uses bounded server backoff, including Retry-After, and safe fallback',()=>{
   expect(getRecoveryNotice('RATE_LIMITED',{retryAfterSeconds:99999})?.retryAfterSeconds).toBe(3600);
   expect(getRecoveryNotice('ED_RATE_LIMITED',{retryAfterSeconds:-2})?.retryAfterSeconds).toBe(1);

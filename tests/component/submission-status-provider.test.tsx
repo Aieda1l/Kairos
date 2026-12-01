@@ -207,7 +207,7 @@ describe("SubmissionStatusProvider",()=>{
     view.rerender(<SubmissionStatusProvider enabled automaticEnabled initialSyncState={initialState}><Consumer/></SubmissionStatusProvider>);
     await waitFor(()=>expect(calls.complete).toBe(1));expect(calls.start).toBe(1);
   });
-  it("pings the Firefox extension and does not auto-sync fresh status",async()=>{
+  it("pings the Kairos extension and does not auto-sync fresh status",async()=>{
     installFetch(1);
     render(<SubmissionStatusProvider enabled initialSyncState={{
       ...initialState,lastSuccessfulAt:new Date(Date.now()-10*60*1000).toISOString(),
@@ -220,7 +220,7 @@ describe("SubmissionStatusProvider",()=>{
   it("uses fixed guidance rather than raw extension error messages when detection fails",async()=>{
     pingKairosExtension.mockRejectedValue(new ExtensionBridgeError("EXTENSION_UNAVAILABLE","private-assignment-url-token"));
     render(<SubmissionStatusProvider enabled={false} initialSyncState={initialState}><Consumer/></SubmissionStatusProvider>);
-    await waitFor(()=>expect(screen.getByTestId("message")).toHaveTextContent(/Firefox extension not detected/i));
+    await waitFor(()=>expect(screen.getByTestId("message")).toHaveTextContent(/Kairos extension not detected/i));
     expect(screen.getByTestId("message")).not.toHaveTextContent("private-assignment-url-token");
   });
 
@@ -312,9 +312,9 @@ describe("SubmissionStatusProvider",()=>{
   });
 
   it.each([
-    ["EXTENSION_TIMEOUT","Firefox extension timed out."],
-    ["EXTENSION_UNAVAILABLE","Firefox extension not detected"],
-    ["CANVAS_TAB_UNAVAILABLE","Open Canvas in Firefox, then try again."],
+    ["EXTENSION_TIMEOUT","Kairos extension timed out."],
+    ["EXTENSION_UNAVAILABLE","Kairos extension not detected"],
+    ["CANVAS_TAB_UNAVAILABLE","Open Canvas in your browser, then try again."],
     ["CANVAS_SIGNED_OUT","Sign in to Canvas, then retry."],
   ] as const)("records %s through completion without erasing prior success",async(code,message)=>{
     const user=userEvent.setup();
@@ -356,7 +356,7 @@ describe("SubmissionStatusProvider",()=>{
   it.each([
     ["HTTP_429",/limited.*retry|limited.*try again/i],
     ["HTTP_5XX",/Canvas.*server error.*try again/i],
-    ["FETCH_EXCEPTION",/Firefox.*Canvas request.*reload.*try again/i],
+    ["FETCH_EXCEPTION",/Canvas request.*reload.*try again/i],
     ["HTTP_OTHER",/unexpected HTTP response.*retry/i],
   ] as const)("explains partial %s failures while retaining the completed count",async(code,cause)=>{
     const user=userEvent.setup();

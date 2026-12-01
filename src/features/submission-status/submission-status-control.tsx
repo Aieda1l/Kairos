@@ -11,7 +11,7 @@ function formatUpdatedAt(value:string|null):string {
 export function SubmissionStatusControl(){
   const sync=useSubmissionStatusSync();
   const syncing=sync.phase==="syncing";
-  const notice=sync.message||(!sync.extensionDetected&&!syncing?"Firefox extension not detected":"");
+  const notice=sync.message||(!sync.extensionDetected&&!syncing?"Kairos extension not detected":"");
 
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3">

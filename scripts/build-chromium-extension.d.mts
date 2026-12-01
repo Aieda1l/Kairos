@@ -1,1 +1,1 @@
-export function buildChromiumExtension(options?:{outdir?:string}):Promise<{outdir:string}>;
+export function buildChromiumExtension(options?:{outdir?:string;store?:boolean}):Promise<{outdir:string}>;

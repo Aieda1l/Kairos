@@ -70,7 +70,7 @@ it('keeps Firefox optional without a configured listing, checks presence and nev
   mount({...state,currentStep:'firefox'});
   expect(screen.getByText(/Firefox setup is optional/i)).toBeVisible();
   expect(screen.queryByRole('link',{name:/Install/})).toBeNull();
-  await click('Check extension');expect(await screen.findByText(/not detected/i)).toBeVisible();
+  await click('Check extension');expect(await screen.findByText(/Kairos Bridge could not be detected/i)).toBeVisible();
   await click('Continue');expect(screen.getByRole('heading',{name:'Canvas'})).toBeVisible();expect(screen.getByRole('button',{name:'Skip'})).toBeEnabled();
 });
 it('requires an explicit submission opt-in and persists it only on that step',async()=>{

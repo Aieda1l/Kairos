@@ -6,9 +6,12 @@ import path from "node:path";
 import {chromium} from "@playwright/test";
 import {buildChromiumExtension} from "./build-chromium-extension.mjs";
 
-const appUrl="http://127.0.0.1:3000/";
+const store=process.argv.includes("--store");
+const developmentUrl="http://127.0.0.1:3000/";
+const appUrl=store?"https://mykairos.me/":developmentUrl;
 const canvasUrl="https://canvas.uw.edu/";
-const otherUrl="http://127.0.0.1:3001/";
+const otherUrl=store?developmentUrl:"http://127.0.0.1:3001/";
+const unrelatedUrl="https://example.invalid/";
 const marker="RAW_CANVAS_CANARY_DO_NOT_EXPOSE";
 const assignments=[
   {assignmentLocalId:"local-submitted",courseId:"120",assignmentId:"340"},
@@ -64,7 +67,7 @@ async function assertOtherOriginHasNoBridge(page){
 }
 
 async function main(){
-  const built=await buildChromiumExtension();
+  const built=await buildChromiumExtension({store});
   const outdir=typeof built==="string"?built:built?.outdir;
   assert.ok(path.isAbsolute(outdir),"extension build must return an absolute outdir");
   const tempRoot=await mkdtemp(path.join(tmpdir(),"kairos-chromium-canvas-"));
@@ -86,7 +89,7 @@ async function main(){
         await route.abort();
         return;
       }
-      if(url.href===appUrl||url.href===otherUrl){
+      if([appUrl,otherUrl,unrelatedUrl].includes(url.href)){
         await route.fulfill({status:200,contentType:"text/html",body:html("Synthetic Kairos bridge page")});
         return;
       }
@@ -121,6 +124,8 @@ async function main(){
 
     const other=await context.newPage();
     await other.goto(otherUrl);
+    await assertOtherOriginHasNoBridge(other);
+    await other.goto(unrelatedUrl);
     await assertOtherOriginHasNoBridge(other);
     await other.close();
 

@@ -5,7 +5,7 @@ import {FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
 
 export const metadata:Metadata={
   title:"Privacy — Kairos",
-  description:"How Kairos handles account identity, coursework, source credentials, Firefox bridge data, and optional calendar connections.",
+  description:"How Kairos handles account identity, coursework, source credentials, browser bridge data, and optional calendar connections.",
   alternates:{canonical:"https://mykairos.me/privacy"},
 };
 
@@ -14,7 +14,7 @@ export default function PrivacyPage(){
     <main className="mx-auto max-w-3xl px-6 py-16">
       <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
       <h1 className="mt-8 text-3xl font-semibold tracking-tight">Privacy</h1>
-      <p className="mt-3 text-sm text-[var(--muted)]">Updated October 27, 2026</p>
+      <p className="mt-3 text-sm text-[var(--muted)]">Updated November 30, 2026</p>
       <div className="mt-6 space-y-8 leading-7 text-[var(--muted)]">
         <section className="space-y-3" aria-labelledby="privacy-purpose">
           <h2 id="privacy-purpose" className="text-xl font-semibold text-[var(--foreground)]">Purpose and operator</h2>
@@ -46,6 +46,11 @@ export default function PrivacyPage(){
           <p>With a Firefox add-on that supports guest Canvas recovery, an already-started status batch can continue after the Kairos tab closes. The signed-in Canvas tab holds the normalized result in browser memory until the same guest workspace saves it or the two-minute recovery window expires.</p>
           <p>Authenticated reads happen within Firefox. Canvas and Gradescope passwords, session cookies, authorization headers and raw authenticated HTML are not sent through the page bridge. Normalized results reach the Kairos page and are saved to your hosted account in account mode, or locally in guest mode. Website bridge origins are restricted to mykairos.me and the two supported local development origins. The extension has no separate advertising or analytics transmission path. Kairos Bridge is <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">published on Mozilla Add-ons</a> for Firefox desktop 140+.</p>
         </section>
+        <section className="space-y-3" aria-labelledby="privacy-chromium">
+          <h2 id="privacy-chromium" className="text-xl font-semibold text-[var(--foreground)]">Chromium bridge for Canvas</h2>
+          <p>In Chrome and other supported Chromium browsers, Kairos Bridge detects whether a UW Canvas tab is open and reads Canvas submission status for the assignments Kairos requests. The store build has site access to canvas.uw.edu and mykairos.me. It uses the open, signed-in Canvas tab to make read-only requests while Kairos is open.</p>
+          <p>The bridge returns Canvas tab presence, course and assignment identifiers, normalized submission states, timestamps, late or missing flags, and read-error categories to Kairos. Hosted mode saves results to your Kairos account. Guest mode saves results in your browser. The bridge sends no Canvas passwords, session cookies, authorization headers, or raw authenticated pages to Kairos. It requests no browser history or cookie API access and has no separate advertising or analytics transmission path.</p>
+        </section>
         <section className="space-y-3" aria-labelledby="privacy-calendars">
           <h2 id="privacy-calendars" className="text-xl font-semibold text-[var(--foreground)]">Optional calendar access and Google data use</h2>
           <p>Calendar consent is separate from identity sign-in. Google Calendar requests only <code className="break-all">https://www.googleapis.com/auth/calendar.app.created</code>, with offline access so encrypted Google refresh tokens can obtain short-lived access tokens for later sync. Kairos creates a secondary Kairos calendar, reads its identity and generated events to reconcile deadlines, and creates, updates or deletes those events. It does not request broad access to all your Google calendars.</p>
@@ -55,7 +60,7 @@ export default function PrivacyPage(){
         </section>
         <section className="space-y-3" aria-labelledby="privacy-processors">
           <h2 id="privacy-processors" className="text-xl font-semibold text-[var(--foreground)]">Third-party processing</h2>
-          <p>Cloudflare processes requests and stores hosted data; it can receive network information such as IP address, user agent and requested URL. Google and Microsoft process sign-in and, when connected, calendar requests. Canvas processes feed requests, Ed processes API requests, and Apple processes iCloud CalDAV requests. Firefox and the connected websites handle browser-local source reads. Each provider also applies its own policies, permissions and retention practices.</p>
+          <p>Cloudflare processes requests and stores hosted data; it can receive network information such as IP address, user agent and requested URL. Google and Microsoft process sign-in and, when connected, calendar requests. Canvas processes feed requests, Ed processes API requests, and Apple processes iCloud CalDAV requests. Your browser and the connected websites handle browser-local source reads. Each provider also applies its own policies, permissions and retention practices.</p>
           <p>Email sent to the public contact aliases passes through Cloudflare Email Routing to the operator&apos;s privately selected inbox and its email provider. Your message and sender address become correspondence outside the Kairos account database. Alias routing is active; delivery to both public aliases has been confirmed. Avoid sending credentials or unnecessary coursework or account data.</p>
           <p>Sign-in may require a Cloudflare Turnstile check. When shown, Cloudflare processes browser and network signals such as IP address, user agent, TLS fingerprint and site origin for abuse prevention under its <a className="underline underline-offset-4" href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile privacy policy</a>. Reading saved coursework and signing out do not require this challenge.</p>
         </section>
@@ -70,7 +75,7 @@ export default function PrivacyPage(){
           <h2 id="privacy-delete" className="text-xl font-semibold text-[var(--foreground)]">Delete, disconnect and revoke access</h2>
           <p>In Settings, use Delete account and type DELETE to remove your Kairos identity links, sessions and live user data, including coursework, settings, connections, encrypted credentials and event mappings. Deletion does not automatically remove remote calendar events or revoke provider consent. It also does not delete your original coursework or support correspondence, and recovery history expires separately as described above.</p>
           <p>If you want generated events removed, use Remove generated events in Sources → Calendar destinations while still connected, check the result at the provider, then disconnect or delete the account. Removal can fail; an ordinary later sync can recreate eligible events while the connection remains active. Disconnect removes the Kairos connection, credentials and event mappings but leaves remote events and calendars intact. You may delete the remote Kairos calendar yourself.</p>
-          <p>Separately revoke Kairos in <a className="underline underline-offset-4" href="https://myaccount.google.com/connections">Google account connections</a> or Microsoft&apos;s account application-permission controls (work/school administrators may control consent). Revoke Apple app-specific passwords at <a className="underline underline-offset-4" href="https://account.apple.com/">Apple Account settings</a>, revoke Ed tokens in Ed, and reset the Canvas private feed URL in Canvas if it is exposed. Provider revocation stops future authorized requests but does not itself delete Kairos&apos;s saved coursework or existing remote events. Remove the Firefox extension to stop browser-local reads.</p>
+          <p>Separately revoke Kairos in <a className="underline underline-offset-4" href="https://myaccount.google.com/connections">Google account connections</a> or Microsoft&apos;s account application-permission controls (work/school administrators may control consent). Revoke Apple app-specific passwords at <a className="underline underline-offset-4" href="https://account.apple.com/">Apple Account settings</a>, revoke Ed tokens in Ed, and reset the Canvas private feed URL in Canvas if it is exposed. Provider revocation stops future authorized requests but does not itself delete Kairos&apos;s saved coursework or existing remote events. Remove Kairos Bridge from your browser to stop extension reads.</p>
         </section>
         <section className="space-y-3" aria-labelledby="privacy-changes">
           <h2 id="privacy-changes" className="text-xl font-semibold text-[var(--foreground)]">Questions and changes</h2>
