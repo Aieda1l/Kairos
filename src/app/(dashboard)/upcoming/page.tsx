@@ -14,7 +14,7 @@ export default async function UpcomingPage(){
   ]);
 
   return <div className="space-y-6">
-    <PageHeading title="Upcoming" description={`What needs attention next ? Times shown in ${timeZone}`}/>
+    <PageHeading title="Upcoming" description={`Times shown in ${timeZone}`}/>
     <AssignmentExplorer
       assignments={assignments}
       timeZone={timeZone}
