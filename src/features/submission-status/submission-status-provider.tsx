@@ -84,7 +84,7 @@ export function isSubmissionStatusStale(
 }
 
 function messageForError(code: SubmissionSyncErrorCode | null): string {
-  const safe=getRecoveryNotice(code,{source:'submission'});if(safe)return safe.message;
+  const safe=getRecoveryNotice(code);if(safe)return safe.message;
   switch (code) {
     case "EXTENSION_UNAVAILABLE":
       return "Kairos extension not detected";
@@ -179,7 +179,7 @@ async function startSyncRequest(runId?:string) {
   });
   const body = await readJson(response);
   if (!response.ok) {
-    throw new RecoveryRequestError(recoveryFromResponse(body,response,undefined,'submission'),"Submission status sync could not start.");
+    throw new RecoveryRequestError(recoveryFromResponse(body,response),"Submission status sync could not start.");
   }
   return startResponseSchema.parse(body);
 }
@@ -199,7 +199,7 @@ async function completeSyncRequest(input: {
   });
   const body = await readJson(response);
   if (!response.ok) {
-    throw new RecoveryRequestError(recoveryFromResponse(body,response,undefined,'submission'),"Submission status could not be saved.");
+    throw new RecoveryRequestError(recoveryFromResponse(body,response),"Submission status could not be saved.");
   }
   return completeResponseSchema.parse(body);
 }
@@ -356,7 +356,7 @@ export function SubmissionStatusProvider({
       }
     } catch (error: unknown) {
       setPhase("error");
-      const notice=error instanceof RecoveryRequestError?error.notice:error instanceof ExtensionBridgeError?getRecoveryNotice(error.code,{source:'submission'}):getRecoveryNotice('SERVICE_UNAVAILABLE');
+      const notice=error instanceof RecoveryRequestError?error.notice:error instanceof ExtensionBridgeError?getRecoveryNotice(error.code):getRecoveryNotice('SERVICE_UNAVAILABLE');
       setRecovery(notice);
       if(notice?.retryAfterSeconds)blockedUntil.current=Date.now()+notice.retryAfterSeconds*1000;
       if(notice?.key==='SYNC_RECOVERY_REQUIRED')blockedUntil.current=Infinity;

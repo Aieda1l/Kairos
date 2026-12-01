@@ -76,6 +76,8 @@ describe("GradescopeSourceCard",()=>{
     render(<GradescopeSourceCard/>);
 
     expect(screen.getByRole("link",{name:/Open Gradescope/i})).toHaveAttribute("href","https://www.gradescope.com/");
+    expect(screen.getByText("Kairos Bridge and Gradescope tab detected.")).toBeVisible();
+    expect(screen.getByText(/open, signed-in Gradescope tab in this browser/i)).toBeVisible();
     await user.click(screen.getByRole("button",{name:"Discover courses"}));
     expect(discoverCourses).toHaveBeenCalledTimes(1);
 

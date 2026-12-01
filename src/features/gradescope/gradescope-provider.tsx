@@ -146,9 +146,9 @@ async function expectJson(response:Response,fallback:string):Promise<unknown>{
 function messageForSyncError(code:GradescopeSyncErrorCode):string{
   const safe=getRecoveryNotice(code);if(safe)return safe.message;
   switch(code){
-    case "EXTENSION_UNAVAILABLE":return "Firefox extension not detected";
-    case "EXTENSION_TIMEOUT":return "Firefox extension timed out.";
-    case "GRADESCOPE_TAB_UNAVAILABLE":return "Open Gradescope in Firefox, then try again.";
+    case "EXTENSION_UNAVAILABLE":return "Kairos Bridge not detected.";
+    case "EXTENSION_TIMEOUT":return "Kairos Bridge timed out.";
+    case "GRADESCOPE_TAB_UNAVAILABLE":return "Open a signed-in Gradescope tab in this browser.";
     case "GRADESCOPE_SIGNED_OUT":return "Sign in to Gradescope, then retry.";
     case "GRADESCOPE_NETWORK_ERROR":return "Gradescope could not be reached. Try again.";
     case "GRADESCOPE_COURSE_UNAVAILABLE":return "A selected Gradescope course is unavailable. Discover courses again.";
@@ -249,7 +249,7 @@ export function GradescopeProvider({
       try{
         const info=await getExtensionInfo();
         if(!info.gradescopeTabDetected){
-          throw new GradescopeBridgeError("GRADESCOPE_TAB_UNAVAILABLE","Open Gradescope in Firefox, then try again.");
+          throw new GradescopeBridgeError("GRADESCOPE_TAB_UNAVAILABLE",messageForSyncError("GRADESCOPE_TAB_UNAVAILABLE"));
         }
         result=gradescopeDiscoverResultV1Schema.parse(await discoverGradescopeExtension({
           protocolVersion:1,
@@ -331,7 +331,7 @@ export function GradescopeProvider({
       try{
         const info=await getExtensionInfo();
         if(!info.gradescopeTabDetected){
-          throw new GradescopeBridgeError("GRADESCOPE_TAB_UNAVAILABLE","Open Gradescope in Firefox, then try again.");
+          throw new GradescopeBridgeError("GRADESCOPE_TAB_UNAVAILABLE",messageForSyncError("GRADESCOPE_TAB_UNAVAILABLE"));
         }
         for(let offset=0;offset<started.courseIds.length;offset+=started.maxCourseBatchSize){
           batches.push(await syncGradescopeExtensionBatch({

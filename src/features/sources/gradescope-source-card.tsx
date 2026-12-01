@@ -54,7 +54,7 @@ export function GradescopeSourceCard(){
         <div>
           <h2 className="text-lg font-semibold">Gradescope</h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            Read assignment dates, submission state, and published grades from a Gradescope tab already signed in to Firefox.
+            Read assignment dates, submission state, and published grades from an open, signed-in Gradescope tab in this browser.
             Kairos never asks for your Gradescope password.
           </p>
         </div>
@@ -133,9 +133,9 @@ export function GradescopeSourceCard(){
       {(gradescope.extensionDetected||(gradescope.connection?.enabled&&selected.length>0))&&<p className="mt-4 text-sm text-[var(--muted)]">
         {gradescope.extensionDetected
           ?gradescope.gradescopeTabDetected
-            ?"Firefox extension and Gradescope tab detected."
-            :"Firefox extension detected · open a signed-in Gradescope tab to connect."
-          :"Firefox extension not detected."}
+            ?"Kairos Bridge and Gradescope tab detected."
+            :"Kairos Bridge detected. Open a signed-in Gradescope tab to connect."
+          :"Kairos Bridge not detected."}
       </p>}
       {recovery&&<div className="mt-4"><RecoveryPrompts notices={[recovery]} onRetry={retry}/></div>}
       {gradescope.message&&!recovery&&(

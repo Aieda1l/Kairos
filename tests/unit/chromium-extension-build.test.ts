@@ -21,21 +21,23 @@ async function createOutput(){
   return output;
 }
 
-it("builds only the Canvas runtime and the matching site permissions",async()=>{
+it("builds Canvas and Gradescope runtimes with exact development site permissions",async()=>{
   const output=await createOutput();
   const ready=await buildChromiumExtension({outdir:output});
   expect(ready.outdir).toBe(output);
   const manifest=JSON.parse(await fs.readFile(path.join(output,"manifest.json"),"utf8"));
   expect(manifest.manifest_version).toBe(3);
+  expect(manifest.version).toBe("0.6.0");
   expect(manifest.background).toEqual({service_worker:"background.js"});
   expect(manifest.host_permissions.slice().sort()).toEqual([
-    "http://127.0.0.1/*","http://localhost/*","https://canvas.uw.edu/*","https://mykairos.me/*",
+    "http://127.0.0.1/*","http://localhost/*","https://canvas.uw.edu/*","https://mykairos.me/*","https://www.gradescope.com/*",
   ]);
   expect(manifest.permissions??[]).toEqual([]);
   expect(manifest.browser_specific_settings).toBeUndefined();
-  expect(manifest.content_scripts.flatMap((script:{js:string[]})=>script.js).sort()).toEqual(["canvas-content.js","kairos-bridge.js"]);
+  expect(manifest.content_scripts.flatMap((script:{js:string[]})=>script.js).sort()).toEqual(["canvas-content.js","gradescope-content.js","kairos-bridge.js"]);
+  expect(manifest.content_scripts.find((script:{js:string[]})=>script.js.includes("gradescope-content.js"))?.matches).toEqual(["https://www.gradescope.com/*"]);
   const files=(await fs.readdir(output)).sort();
-  expect(files).toEqual(["LICENSE","THIRD_PARTY_NOTICES","background.js","canvas-content.js","icon48.png","icon96.png","kairos-bridge.js","manifest.json"].sort());
+  expect(files).toEqual(["LICENSE","THIRD_PARTY_NOTICES","background.js","canvas-content.js","gradescope-content.js","icon48.png","icon96.png","kairos-bridge.js","manifest.json"].sort());
   expect(await fs.readFile(path.join(output,"kairos-bridge.js"),"utf8")).toContain("chrome.runtime.sendMessage");
 });
 
@@ -43,9 +45,9 @@ it("packages the store build with exact production hosts and a 128 pixel icon",a
   const output=await createOutput();
   await buildChromiumExtension({outdir:output,store:true});
   const manifest=JSON.parse(await fs.readFile(path.join(output,"manifest.json"),"utf8"));
-  expect(manifest.host_permissions).toEqual(["https://canvas.uw.edu/*","https://mykairos.me/*"]);
+  expect(manifest.host_permissions.slice().sort()).toEqual(["https://canvas.uw.edu/*","https://mykairos.me/*","https://www.gradescope.com/*"].sort());
   expect(manifest.content_scripts.map((script:{matches:string[]})=>script.matches)).toEqual([
-    ["https://mykairos.me/*"],["https://canvas.uw.edu/*"],
+    ["https://mykairos.me/*"],["https://canvas.uw.edu/*"],["https://www.gradescope.com/*"],
   ]);
   expect(manifest.icons["128"]).toBe("icon128.png");
   const icon=await fs.readFile(path.join(output,"icon128.png"));

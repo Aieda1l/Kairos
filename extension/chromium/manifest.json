@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Kairos Bridge",
-  "version": "0.5.0",
-  "description": "Lets Kairos read normalized Canvas submission status from an already signed-in Chromium tab.",
+  "version": "0.6.0",
+  "description": "Lets Kairos read normalized Canvas and Gradescope status from already signed-in Chromium tabs.",
   "minimum_chrome_version": "120",
   "icons": {"48": "icon48.png", "96": "icon96.png"},
   "host_permissions": [
     "https://canvas.uw.edu/*",
+    "https://www.gradescope.com/*",
     "https://mykairos.me/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
@@ -21,6 +22,11 @@
     {
       "matches": ["https://canvas.uw.edu/*"],
       "js": ["canvas-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.gradescope.com/*"],
+      "js": ["gradescope-content.js"],
       "run_at": "document_idle"
     }
   ],

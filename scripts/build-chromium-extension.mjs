@@ -8,8 +8,8 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const artifacts=path.join(root,"artifacts");
 const extension=path.join(root,"extension","chromium");
 const firefox=path.join(root,"extension","firefox");
-const files=["background.js","canvas-content.js","kairos-bridge.js","manifest.json","icon48.png","icon96.png","LICENSE","THIRD_PARTY_NOTICES"];
-const storeHosts=new Set(["https://canvas.uw.edu/*","https://mykairos.me/*"]);
+const files=["background.js","canvas-content.js","gradescope-content.js","kairos-bridge.js","manifest.json","icon48.png","icon96.png","LICENSE","THIRD_PARTY_NOTICES"];
+const storeHosts=new Set(["https://canvas.uw.edu/*","https://mykairos.me/*","https://www.gradescope.com/*"]);
 
 async function outputDirectory(directory,expectedFiles){
   const output=path.resolve(directory);
@@ -40,6 +40,7 @@ export async function buildChromiumExtension({store=false,outdir=path.join(artif
       background:path.join(extension,"src","background.ts"),
       "kairos-bridge":path.join(firefox,"src","content","kairos-bridge.ts"),
       "canvas-content":path.join(extension,"src","canvas-content.ts"),
+      "gradescope-content":path.join(extension,"src","gradescope-content.ts"),
     },
     define:{browser:"chrome"},
     outdir:output,

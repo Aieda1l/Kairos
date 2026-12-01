@@ -14,7 +14,7 @@ export default function PrivacyPage(){
     <main className="mx-auto max-w-3xl px-6 py-16">
       <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
       <h1 className="mt-8 text-3xl font-semibold tracking-tight">Privacy</h1>
-      <p className="mt-3 text-sm text-[var(--muted)]">Updated November 30, 2026</p>
+      <p className="mt-3 text-sm text-[var(--muted)]">Updated December 1, 2026</p>
       <div className="mt-6 space-y-8 leading-7 text-[var(--muted)]">
         <section className="space-y-3" aria-labelledby="privacy-purpose">
           <h2 id="privacy-purpose" className="text-xl font-semibold text-[var(--foreground)]">Purpose and operator</h2>
@@ -47,9 +47,9 @@ export default function PrivacyPage(){
           <p>Authenticated reads happen within Firefox. Canvas and Gradescope passwords, session cookies, authorization headers and raw authenticated HTML are not sent through the page bridge. Normalized results reach the Kairos page and are saved to your hosted account in account mode, or locally in guest mode. Website bridge origins are restricted to mykairos.me and the two supported local development origins. The extension has no separate advertising or analytics transmission path. Kairos Bridge is <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">published on Mozilla Add-ons</a> for Firefox desktop 140+.</p>
         </section>
         <section className="space-y-3" aria-labelledby="privacy-chromium">
-          <h2 id="privacy-chromium" className="text-xl font-semibold text-[var(--foreground)]">Chromium bridge for Canvas</h2>
-          <p>In Chrome and other supported Chromium browsers, Kairos Bridge detects whether a UW Canvas tab is open and reads Canvas submission status for the assignments Kairos requests. The store build has site access to canvas.uw.edu and mykairos.me. It uses the open, signed-in Canvas tab to make read-only requests while Kairos is open.</p>
-          <p>The bridge returns Canvas tab presence, course and assignment identifiers, normalized submission states, timestamps, late or missing flags, and read-error categories to Kairos. Hosted mode saves results to your Kairos account. Guest mode saves results in your browser. The bridge sends no Canvas passwords, session cookies, authorization headers, or raw authenticated pages to Kairos. It requests no browser history or cookie API access and has no separate advertising or analytics transmission path.</p>
+          <h2 id="privacy-chromium" className="text-xl font-semibold text-[var(--foreground)]">Chromium bridge for Canvas and Gradescope</h2>
+          <p>In Chrome and other supported Chromium browsers, Kairos Bridge detects open UW Canvas and Gradescope tabs. It makes read-only requests from the signed-in tabs while Kairos is open. The store build has site access to canvas.uw.edu, www.gradescope.com, and mykairos.me.</p>
+          <p>The bridge returns tab presence, course and assignment identifiers, normalized submission states, timestamps, late or missing flags, and read-error categories. Gradescope results also include course names and terms, assignment titles and dates, and published grades. Hosted mode saves results to your Kairos account. Guest mode saves results in your browser. The bridge sends no provider passwords, session cookies, authorization headers, or raw authenticated pages to Kairos. It requests no browser history or cookie API access and has no separate advertising or analytics transmission path.</p>
         </section>
         <section className="space-y-3" aria-labelledby="privacy-calendars">
           <h2 id="privacy-calendars" className="text-xl font-semibold text-[var(--foreground)]">Optional calendar access and Google data use</h2>
