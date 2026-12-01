@@ -15,6 +15,7 @@ export default defineConfig({
       "tests/integration/**/*.test.{ts,tsx}",
       "tests/component/**/*.test.{ts,tsx}",
       "extension/firefox/tests/**/*.test.ts",
+      "extension/chromium/tests/**/*.test.ts",
     ],
     setupFiles:["./vitest.setup.ts"],
     clearMocks:true,

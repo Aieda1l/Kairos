@@ -68,6 +68,8 @@ jobs:
             fi
           done
       - run: npx playwright install --with-deps chromium firefox
+      - name: Verify the Chromium Canvas bridge
+        run: npm run verify:chromium-extension
       - name: Verify guest parser golden vectors across browser timezones
         run: node scripts/verify-browser-guest-parsers.mjs
       - run: npm run test:e2e
