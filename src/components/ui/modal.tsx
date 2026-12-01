@@ -24,7 +24,12 @@ export function Modal({open,onClose,labelledBy,label,variant,children}:{open:boo
     };
   },[open]);
   if(!open)return null;
-  return <dialog ref={dialogRef} aria-labelledby={labelledBy} aria-label={label} onCancel={event=>{event.preventDefault();onCloseRef.current();}} onMouseDown={event=>{if(event.target===event.currentTarget){event.preventDefault();onCloseRef.current();}}} onKeyDown={event=>{
+  return <dialog ref={dialogRef} aria-labelledby={labelledBy} aria-label={label} onCancel={event=>{event.preventDefault();onCloseRef.current();}} onMouseDown={event=>{
+    if(event.target!==event.currentTarget)return;
+    const bounds=event.currentTarget.getBoundingClientRect();
+    const outside=event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom;
+    if(outside){event.preventDefault();onCloseRef.current();}
+  }} onKeyDown={event=>{
     if(event.key!=="Tab")return;
     const items=Array.from(event.currentTarget.querySelectorAll<HTMLElement>(focusable)).filter(item=>item.getClientRects().length>0);
     if(!items.length){event.preventDefault();return;}

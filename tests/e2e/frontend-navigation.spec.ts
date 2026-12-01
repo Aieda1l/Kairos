@@ -57,6 +57,13 @@ test.describe("assignment details", () => {
     await expect(trigger).toBeFocused();
   });
 
+  test("clicking detail padding keeps the dialog open", async ({ page }) => {
+    const { dialog } = await openAssignmentDetails(page);
+    const bounds = await dialog.boundingBox();
+    expect(bounds).not.toBeNull();
+    await page.mouse.click(bounds!.x + 5, bounds!.y + 5);
+    await expect(dialog).toBeVisible();
+  });
   test("focuses the current view if resizing hides the invoking control", async ({ page }) => {
     const { dialog } = await openAssignmentDetails(page);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -78,6 +85,23 @@ test("mobile navigation starts focus inside the sheet and restores it on Escape"
   await expect(sheet.getByRole("button", { name: "Close navigation" })).toBeFocused();
 
   await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("clicking the sheet's empty interior keeps navigation open", async ({ page, context }) => {
+  await prepareFixtureUser(context);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/upcoming");
+  await waitForAppHydration(page);
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  await trigger.click();
+  const sheet = page.getByRole("dialog", { name: "Navigation" });
+  const bounds = await sheet.boundingBox();
+  expect(bounds).not.toBeNull();
+  await page.mouse.click(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height - 8);
+  await expect(sheet).toBeVisible();
+  await page.mouse.click(360, 400);
   await expect(sheet).toBeHidden();
   await expect(trigger).toBeFocused();
 });
