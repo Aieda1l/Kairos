@@ -1,3 +1,4 @@
+import type {Metadata} from "next";
 import Link from "next/link";
 import {Surface} from "@/components/ui/surface";
 import {PageHeading} from "@/components/ui/page-heading";
@@ -6,6 +7,8 @@ import {identitySignInFailureMessage} from '@/lib/recovery/presentation';
 import {AuthInitiationForm} from "@/features/auth/auth-initiation-form";
 import {redirect} from 'next/navigation';
 import {AuthenticationRequiredError,requireUserScope} from '@/lib/auth/user-scope';
+
+export const metadata:Metadata={title:"Sign in to Kairos"};
 
 type SignInPageProps={
   searchParams:Promise<{returnTo?:string|string[];error?:string|string[]}>;

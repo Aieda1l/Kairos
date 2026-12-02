@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { Assignment } from "@/lib/assignments/types";
 import { AssignmentFilterBar, type FilterState } from "./assignment-filter-bar";
 import { SourceBadge } from "./source-badge";
@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AssignmentRowContent } from "./assignment-row-content";
 
 export function AssignmentTable({assignments,timeZone,filters:controlledFilters,onFiltersChange,sort:controlledSort,onSortChange}:{assignments:Assignment[];timeZone:string;filters?:FilterState;onFiltersChange?:(value:FilterState)=>void;sort?:"due"|"status";onSortChange?:(value:"due"|"status")=>void}){
+  const compactRowsId=useId();
   const [localFilters,setLocalFilters]=useState<FilterState>({course:"",source:"",search:""});
   const [localSort,setLocalSort]=useState<"due"|"status">("due");
   const filters=controlledFilters??localFilters;
@@ -79,17 +80,20 @@ export function AssignmentTable({assignments,timeZone,filters:controlledFilters,
         </Table>
       </div>
       <div className="grid gap-2 @[52rem]:hidden">
-        {visible.map(a=>(
-          <button
+        {visible.map((a,index)=>{
+          const metadataId=`${compactRowsId}-${index}`;
+          const metadataIds={course:`${metadataId}-course`,due:`${metadataId}-due`,sourceAndStatus:`${metadataId}-source-status`};
+          return <button
             key={a.id}
             type="button"
             aria-label={`View ${a.title} details`}
+            aria-describedby={`${metadataIds.course} ${metadataIds.due} ${metadataIds.sourceAndStatus}`}
             onClick={()=>setSelectedId(a.id)}
             className="min-h-11 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left"
           >
-            <AssignmentRowContent assignment={a} timeZone={timeZone}/>
+            <AssignmentRowContent assignment={a} timeZone={timeZone} metadataIds={metadataIds}/>
           </button>
-        ))}
+        })}
       </div>
       </>}
       {selected&&<AssignmentDetailDialog assignment={selected} timeZone={timeZone} open onClose={()=>setSelectedId(null)}/>}

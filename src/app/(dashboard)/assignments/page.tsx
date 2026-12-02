@@ -1,8 +1,11 @@
+import type {Metadata} from "next";
 import {PageHeading} from "@/components/ui/page-heading";
 import {AssignmentTable} from "@/features/assignments/assignment-table";
 import {D1AssignmentRepository} from "@/lib/db/d1/repositories/assignments";
 import {D1SettingsRepository} from "@/lib/db/d1/repositories/settings";
 import {getSourceRuntimeContext} from "@/lib/platform/source-runtime";
+
+export const metadata:Metadata={title:"All Assignments — Kairos Account"};
 
 export default async function AssignmentsPage(){
   const {db,scope}=await getSourceRuntimeContext();

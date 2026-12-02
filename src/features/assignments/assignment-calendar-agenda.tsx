@@ -1,6 +1,6 @@
 "use client";
 
-import {createContext,useContext} from "react";
+import {createContext,useContext,useId} from "react";
 import {formatInTimeZone} from "date-fns-tz";
 import type {Assignment} from "@/lib/assignments/types";
 import {
@@ -37,6 +37,7 @@ export function AssignmentCalendarAgenda({
   onOpenAssignment,
 }:AssignmentCalendarAgendaProps){
   const timeZone=useContext(AssignmentCalendarTimeZoneContext);
+  const agendaId=useId();
   const visibleDays=days.filter(day=>(
     (selectedDay===null||day.key===selectedDay)&&day.assignments.length>0
   ));
@@ -67,13 +68,15 @@ export function AssignmentCalendarAgenda({
         <div className="space-y-4">
           {visibleDays.map(day=>(
             <div key={day.key}>
-              <h4 className="mb-2 text-sm font-semibold">{day.label}</h4>
+              <h4 id={`${agendaId}-${day.key}`} className="mb-2 text-sm font-semibold">{day.label}</h4>
               <div className="space-y-2">
-                {day.assignments.map(assignment=>(
-                  <button
+                {day.assignments.map((assignment,index)=>{
+                  const metadataId=`${agendaId}-${day.key}-${index}`;
+                  return <button
                     key={assignment.id}
                     type="button"
                     aria-label={assignment.title}
+                    aria-describedby={`${agendaId}-${day.key} ${metadataId}`}
                     onClick={()=>onOpenAssignment(assignment.id)}
                     className={`w-full rounded-xl border p-3 text-left ${assignmentStatusClasses(assignment)}`}
                   >
@@ -82,16 +85,16 @@ export function AssignmentCalendarAgenda({
                     >
                       {assignment.title}
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                      <span>{sourceLabels[assignment.source]}</span>
-                      <span>{assignment.courseName}</span>
-                      <time dateTime={assignment.dueAt!}>
+                    <span id={metadataId} className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      <span className="min-w-0 wrap-anywhere">{sourceLabels[assignment.source]}</span>{" "}
+                      <span className="min-w-0 wrap-anywhere">{assignment.courseName}</span>{" "}
+                      <time className="min-w-0" dateTime={assignment.dueAt!}>
                         {formatInTimeZone(new Date(assignment.dueAt!),timeZone,"h:mm a")}
-                      </time>
-                      <span>{assignmentStatusLabel(assignment)}</span>
+                      </time>{" "}
+                      <span className="min-w-0 wrap-anywhere">{assignmentStatusLabel(assignment)}</span>
                     </span>
                   </button>
-                ))}
+                })}
               </div>
             </div>
           ))}

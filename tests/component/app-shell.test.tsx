@@ -16,6 +16,12 @@ it("offers sign out in the mobile navigation menu",async()=>{
   await user.click(screen.getByRole("button",{name:"Open navigation"}));
   expect(screen.getByRole("button",{name:"Sign out"})).toBeInTheDocument();
 });
+it("shows the current route on the mobile navigation trigger",()=>{
+  render(<MobileNav/>);
+  const trigger=screen.getByRole("button",{name:"Open navigation"});
+  expect(screen.getByText("Calendar",{exact:true})).toBeVisible();
+  expect(trigger).toHaveAccessibleDescription("Calendar");
+});
 import {vi} from "vitest";
 import {AppShell} from "@/components/app-shell";
 vi.mock("next/navigation",()=>({usePathname:()=>"/calendar"}));

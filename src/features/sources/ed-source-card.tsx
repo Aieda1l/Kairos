@@ -75,7 +75,7 @@ export function EdSourceCard(){
     else if(ed.recoveryOperation==='selection')await saveSelection();
     else await ed.syncNow();
   }
-  return <ConnectionCard title="Ed" description="Read visible Ed Lessons through Ed’s API. The connector is read-only, and the API token stays in Kairos’s local credential store." status={<SourceStatus connection={statusConnection}/>}>
+  return <ConnectionCard title="Ed" description="Read visible Ed Lessons through Ed’s API. This connection is read-only. Kairos encrypts the API token before storing it with your account." status={<SourceStatus connection={statusConnection}/>}>
 
     <div className="mt-4 grid max-w-xl gap-2">
       <label className="text-sm font-medium" htmlFor="ed-api-token">Ed API token</label>

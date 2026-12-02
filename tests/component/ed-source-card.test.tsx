@@ -94,7 +94,7 @@ describe("EdSourceCard",()=>{
     view.rerender(<EdSourceCard/>);
     expect(screen.queryByDisplayValue("fixture-ed-token-never-echo")).not.toBeInTheDocument();
     expect(screen.getByText(/read-only/i)).toBeVisible();
-    expect(screen.getByText(/Ed’s API.*Kairos’s local credential store/)).toBeVisible();
+    expect(screen.getByText(/Kairos encrypts the API token before storing it with your account/)).toBeVisible();
   });
 
   it("manages connected courses without exposing the saved token",async()=>{

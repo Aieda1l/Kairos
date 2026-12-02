@@ -1,9 +1,12 @@
+import type {Metadata} from "next";
 import {AssignmentExplorer} from "@/features/assignments/assignment-explorer";
 import {ConnectedSourceSyncControls} from "@/features/sync/connected-source-sync-controls";
 import {D1AssignmentRepository} from "@/lib/db/d1/repositories/assignments";
 import {D1SourceConnectionRepository} from "@/lib/db/d1/repositories/source-connections";
 import {D1SettingsRepository} from "@/lib/db/d1/repositories/settings";
 import {getSourceRuntimeContext} from "@/lib/platform/source-runtime";
+
+export const metadata:Metadata={title:"Upcoming — Kairos Account"};
 
 export default async function UpcomingPage(){
   const {db,scope}=await getSourceRuntimeContext();

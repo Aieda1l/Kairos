@@ -147,9 +147,9 @@ export function SettingsContent({account={name:null,email:null,identityProvider:
             <ThemeToggle/>
           </div>
           <div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <TimezoneControl value={timeZone} onChange={setTimeZone} disabled={saving}/>
-              <Button onClick={save} disabled={saving}>{saving?"Saving…":"Save timezone"}</Button>
+              <Button className="shrink-0 self-start sm:self-auto" onClick={save} disabled={saving}>{saving?"Saving…":"Save timezone"}</Button>
             </div>
           </div>
           {message&&!recovery&&<Alert role="status">{message}</Alert>}

@@ -1,9 +1,12 @@
+import type {Metadata} from "next";
 import {CanvasSourceCard} from "@/features/sources/canvas-source-card";
 import {GradescopeSourceCard} from "@/features/sources/gradescope-source-card";
 import {EdSourceCard} from "@/features/sources/ed-source-card";
 import {CalendarDestinations} from "@/features/sources/calendar-destinations";
 import {D1SourceConnectionRepository} from "@/lib/db/d1/repositories/source-connections";
 import {getSourceRuntimeContext} from "@/lib/platform/source-runtime";
+
+export const metadata:Metadata={title:"Sources — Kairos Account"};
 
 export default async function SourcesPage(){
   const {db,scope}=await getSourceRuntimeContext();

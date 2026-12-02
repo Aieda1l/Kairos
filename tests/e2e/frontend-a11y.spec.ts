@@ -28,6 +28,7 @@ test.describe("audited route outcomes",()=>{
     for(const route of publicRoutes){
       await page.goto(route.path);
       await expectRouteHeading(page,route);
+      if(route.path==="/sign-in")await expect(page).toHaveTitle("Sign in to Kairos");
     }
     const missing=await page.goto("/route-that-does-not-exist");
     expect(missing?.status()).toBe(404);
@@ -40,12 +41,15 @@ test.describe("audited route outcomes",()=>{
       await expect(page).toHaveURL(/\/sign-in\?/);
       expect(new URL(page.url()).searchParams.get("returnTo")).toBe(route.path);
       await expect(page.getByRole("heading",{name:"Sign in to Kairos"})).toBeVisible();
+      await expect(page).toHaveTitle("Sign in to Kairos");
     }
 
     await prepareFixtureUser(context);
     for(const route of accountRoutes){
       await page.goto(route.path);
       await expectRouteHeading(page,route);
+      const title=route.path==="/onboarding"?"Setup":route.heading;
+      await expect(page).toHaveTitle(`${title} — Kairos Account`);
     }
   });
 
@@ -54,7 +58,47 @@ test.describe("audited route outcomes",()=>{
       await page.goto(route.path);
       await expectRouteHeading(page,route);
       if(route.path==="/guest")await expect(page).toHaveURL(/\/guest\/upcoming$/);
+      const title=route.path==="/guest/sources"?"Sources":route.heading;
+      await expect(page).toHaveTitle(`${title} — Kairos Guest`);
     }
+  });
+
+  test("keeps account route context and guest account entry visible at 320px",async({page,context})=>{
+    await page.setViewportSize({width:320,height:812});
+    await page.goto("/guest/calendar");
+    const guestHeader=page.getByRole("banner");
+    await expect(guestHeader.getByText("Guest mode",{exact:true})).toBeVisible();
+    await expect(guestHeader.getByRole("link",{name:"Use an account"})).toBeInViewport();
+    await expect(guestHeader.getByRole("button",{name:"Open navigation"})).toBeInViewport();
+
+    await prepareFixtureUser(context);
+    await page.goto("/assignments");
+    const trigger=page.getByRole("button",{name:"Open navigation"});
+    await expect(trigger).toBeInViewport();
+    await expect(page.getByRole("banner").getByText("All Assignments",{exact:true})).toBeInViewport();
+    await expect(trigger).toHaveAccessibleDescription("All Assignments");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test("stacks timezone controls and recovery guidance at 375px",async({page,context})=>{
+    await page.setViewportSize({width:375,height:812});
+    await prepareFixtureUser(context);
+    await page.goto("/settings");
+    const timezone=page.getByLabel("Display timezone");
+    const save=page.getByRole("button",{name:"Save timezone"});
+    await expect(timezone).toBeVisible();
+    await expect(save).toBeVisible();
+    const [fieldBox,saveBox]=await Promise.all([timezone.boundingBox(),save.boundingBox()]);
+    expect(saveBox!.y).toBeGreaterThan(fieldBox!.y+fieldBox!.height);
+    expect(saveBox!.height).toBeLessThanOrEqual(48);
+
+    const recovery=page.getByRole("status").filter({hasText:"No source is connected."});
+    const message=recovery.getByText(/No source is connected/);
+    const action=recovery.getByRole("link",{name:"Connect",exact:true});
+    await expect(message).toBeVisible();
+    await expect(action).toBeVisible();
+    const [messageBox,actionBox]=await Promise.all([message.boundingBox(),action.boundingBox()]);
+    expect(actionBox!.y).toBeGreaterThan(messageBox!.y+messageBox!.height);
   });
 });
 

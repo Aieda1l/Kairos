@@ -57,6 +57,7 @@ it("shows complete compact row content and clears filters when no assignments ma
   const graded={...items[0],gradeDisplay:"93.5 / 100"};
   render(<AssignmentTable assignments={[graded,items[1]]} timeZone="UTC"/>);
   const rows=screen.getAllByRole("button",{name:"View Later details"});
+  expect(rows[1]).toHaveAccessibleDescription(/^MATH Sat, Oct 10 · 7:00 AM Canvas Graded\b/);
   expect(rows[1]).toHaveTextContent("Canvas");
   expect(rows[1]).toHaveTextContent("Graded");
   expect(rows[1]).toHaveTextContent("93.5 / 100");
