@@ -2,6 +2,7 @@ import Link from "next/link";
 import type {Metadata} from "next";
 import {PUBLIC_CONTACTS} from "@/lib/public-contacts";
 import {FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {PublicDocument} from "@/components/public-document";
 
 export const metadata:Metadata={
   title:"Terms — Kairos",
@@ -11,9 +12,7 @@ export const metadata:Metadata={
 
 export default function TermsPage(){
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">Terms</h1>
+    <PublicDocument title="Terms">
       <p className="mt-3 text-sm text-[var(--muted)]">Updated October 27, 2026</p>
       <div className="mt-6 space-y-4 leading-7 text-[var(--muted)]">
         <p>Use Kairos only with accounts, coursework, and calendar data you are authorized to access.</p>
@@ -28,12 +27,6 @@ export default function TermsPage(){
         <p>Connecting a source does not grant rights to third-party coursework, names or materials. Provider terms and account permissions still apply.</p>
         <p>For questions about these terms or project ownership, contact <a href={PUBLIC_CONTACTS.support.href} className="underline underline-offset-4">{PUBLIC_CONTACTS.support.address}</a>. Alias routing is active; delivery to both public aliases has been confirmed. No fixed response time is promised.</p>
       </div>
-      <nav aria-label="Legal and contact" className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
-        <Link href="/terms" className="underline underline-offset-4">Terms</Link>
-        <Link href="/support" className="underline underline-offset-4">Support</Link>
-        <Link href="/security" className="underline underline-offset-4">Security</Link>
-      </nav>
-    </main>
+    </PublicDocument>
   );
 }

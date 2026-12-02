@@ -2,6 +2,7 @@ import Link from "next/link";
 import type {Metadata} from "next";
 import {PUBLIC_CONTACTS} from "@/lib/public-contacts";
 import {FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {PublicDocument} from "@/components/public-document";
 
 export const metadata:Metadata={
   title:"Support — Kairos",
@@ -11,9 +12,7 @@ export const metadata:Metadata={
 
 export default function SupportPage(){
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">Support</h1>
+    <PublicDocument title="Support">
       <div className="mt-6 space-y-6 leading-7 text-[var(--muted)]">
         <section className="space-y-3" aria-labelledby="support-guest">
           <h2 id="support-guest" className="text-xl font-semibold text-[var(--foreground)]">Guest storage and recovery</h2>
@@ -39,12 +38,6 @@ export default function SupportPage(){
           <p>If you cannot sign in or need access, correction, or deletion help, describe the request by email. Account ownership may need to be verified without asking for passwords or tokens. Account deletion does not automatically erase support correspondence.</p>
         </section>
       </div>
-      <nav aria-label="Legal and contact" className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
-        <Link href="/terms" className="underline underline-offset-4">Terms</Link>
-        <Link href="/support" className="underline underline-offset-4">Support</Link>
-        <Link href="/security" className="underline underline-offset-4">Security</Link>
-      </nav>
-    </main>
+    </PublicDocument>
   );
 }

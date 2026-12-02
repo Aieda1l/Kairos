@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type {Metadata} from "next";
 import {PUBLIC_CONTACTS} from "@/lib/public-contacts";
+import {PublicDocument} from "@/components/public-document";
 
 export const metadata:Metadata={
   title:"Security — Kairos",
@@ -10,9 +11,7 @@ export const metadata:Metadata={
 
 export default function SecurityPage(){
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">Security</h1>
+    <PublicDocument title="Security">
       <div className="mt-6 space-y-6 leading-7 text-[var(--muted)]">
         <p>Report suspected credential exposure, unauthorized access or a Kairos vulnerability privately to <a href={PUBLIC_CONTACTS.security.href} className="underline underline-offset-4">{PUBLIC_CONTACTS.security.address}</a>. Domain alias routing is active to a verified private destination; delivery to both public aliases has been confirmed. No fixed response time, bounty or legal safe-harbor promise is offered.</p>
         <section className="space-y-3" aria-labelledby="security-report">
@@ -31,12 +30,6 @@ export default function SecurityPage(){
         </section>
         <p>For ordinary connection problems, privacy requests or project ownership questions, use <Link href="/support" className="underline underline-offset-4">Support</Link>.</p>
       </div>
-      <nav aria-label="Legal and contact" className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
-        <Link href="/terms" className="underline underline-offset-4">Terms</Link>
-        <Link href="/support" className="underline underline-offset-4">Support</Link>
-        <Link href="/security" className="underline underline-offset-4">Security</Link>
-      </nav>
-    </main>
+    </PublicDocument>
   );
 }

@@ -69,6 +69,20 @@ it("policy_explains_extension_data_and_deletion_limits",()=>{
   expect(screen.getByRole("link",{name:/Google account connections/i})).toHaveAttribute("href","https://myaccount.google.com/connections");
 });
 
+it("retains public document section anchors",async()=>{
+  const SupportPage=await publicPage("support");
+  const SecurityPage=await publicPage("security");
+  for(const [page,ids] of [
+    [<PrivacyPage key="privacy"/>,["privacy-purpose","privacy-guest","privacy-account","privacy-credentials","privacy-firefox","privacy-chromium","privacy-calendars","privacy-processors","privacy-retention","privacy-delete","privacy-changes"]],
+    [<SupportPage key="support"/>,["support-guest","support-details","support-access","support-data"]],
+    [<SecurityPage key="security"/>,["security-report","security-revoke","security-status"]],
+  ] as const){
+    const {container,unmount}=render(page);
+    for(const id of ids)expect(container.querySelector(`#${id}`),id).not.toBeNull();
+    unmount();
+  }
+});
+
 it("security_page_discourages_credentials_in_public_issues",async()=>{
   const SecurityPage=await publicPage("security");
   const {container}=render(<SecurityPage/>);

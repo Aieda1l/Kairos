@@ -7,6 +7,7 @@ import HomePage from "@/app/page";
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
 import SupportPage from "@/app/support/page";
+import SecurityPage from "@/app/security/page";
 
 it("distinguishes guest local storage, transient processing, private backups and hosted persistence",()=>{
   const {rerender}=render(<PrivacyPage/>);
@@ -60,4 +61,18 @@ it("renders privacy and terms pages while signed out",()=>{
   expect(screen.getByRole("heading",{name:"Privacy"})).toBeInTheDocument();
   rerender(<TermsPage/>);
   expect(screen.getByRole("heading",{name:"Terms"})).toBeInTheDocument();
+});
+
+it.each([
+  ["Privacy", <PrivacyPage key="privacy"/>],
+  ["Terms", <TermsPage key="terms"/>],
+  ["Support", <SupportPage key="support"/>],
+  ["Security", <SecurityPage key="security"/>],
+] as const)("renders %s in the shared public reading layout",(title,page)=>{
+  render(page);
+  const main=screen.getByRole("main");
+  expect(within(main).getByRole("link",{name:"Kairos home"})).toHaveAttribute("href","/");
+  expect(within(main).getByRole("heading",{level:1,name:title})).toBeVisible();
+  const footer=screen.getByRole("contentinfo");
+  expect(within(footer).getByRole("navigation",{name:"Legal and contact"})).toBeVisible();
 });

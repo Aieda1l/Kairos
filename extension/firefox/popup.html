@@ -1,11 +1,38 @@
 <!doctype html>
 <html>
-  <head><meta charset="utf-8"><title>Kairos</title></head>
+  <head>
+    <meta charset="utf-8">
+    <meta name="color-scheme" content="light dark">
+    <title>Kairos</title>
+    <style>
+      :root { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif; }
+      body { margin: 0; min-width: 280px; background: #f8f7fc; color: #181421; }
+      main { padding: 16px; }
+      header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+      img { width: 36px; height: 36px; }
+      strong { font-size: 16px; }
+      .provider { margin: 8px 0 0; padding: 10px 12px; border: 1px solid #dfd7eb; border-radius: 12px; background: #fff; }
+      .provider b { display: block; margin-bottom: 2px; }
+      .status { margin: 0; color: #585169; }
+      #extension-version { margin: 12px 2px 0; color: #585169; font-size: 12px; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #14111e; color: #f7f4fc; }
+        .provider { border-color: #3c3350; background: #1d192b; }
+        .status, #extension-version { color: #beb5cd; }
+      }
+    </style>
+  </head>
   <body>
-    <main style="min-width:240px;padding:12px;font:14px system-ui,sans-serif">
-      <strong>Kairos extension active</strong>
-      <p id="canvas-status">Checking Canvas…</p>
-      <p id="gradescope-status">Checking Gradescope…</p>
+    <main>
+      <header><img src="icon48.png" alt=""><strong>Kairos Bridge</strong></header>
+      <section class="provider" aria-labelledby="canvas-label">
+        <b id="canvas-label">Canvas</b>
+        <p class="status" id="canvas-status">Checking Canvas…</p>
+      </section>
+      <section class="provider" aria-labelledby="gradescope-label">
+        <b id="gradescope-label">Gradescope</b>
+        <p class="status" id="gradescope-status">Checking Gradescope…</p>
+      </section>
       <p id="extension-version"></p>
     </main>
     <script src="dist/popup.js"></script>

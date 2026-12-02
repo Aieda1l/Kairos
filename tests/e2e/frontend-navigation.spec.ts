@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { prepareFixtureUser, waitForAppHydration } from "./helpers";
 
+test("unknown routes retain a themed framework 404", async ({ page }) => {
+  const response = await page.goto("/kairos-frontend-test-missing");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Return home" })).toHaveAttribute("href", "/");
+});
+
 async function openAssignmentDetails(page: Page) {
   const trigger = page.getByRole("button", { name: "View Fixture Homework details" });
   await trigger.click();
