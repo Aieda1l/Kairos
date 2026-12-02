@@ -7,6 +7,7 @@ it("keeps the packaged popup status and brand contract",()=>{
   const html=fs.readFileSync(path.join(process.cwd(),"extension/firefox/popup.html"),"utf8");
   const document=new DOMParser().parseFromString(html,"text/html");
 
+  expect(document.documentElement.lang).toBe("en");
   expect(document.querySelector('img[src="icon48.png"]')).not.toBeNull();
   expect(document.querySelector("#canvas-status")?.textContent).toMatch(/Checking Canvas/);
   expect(document.querySelector("#gradescope-status")?.textContent).toMatch(/Checking Gradescope/);
