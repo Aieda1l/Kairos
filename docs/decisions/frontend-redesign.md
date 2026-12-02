@@ -1,6 +1,6 @@
 # Kairos frontend redesign decisions
 
-**Status** — Luminous Glass approved. Implementation details and sequencing are recorded in the [plan](../superpowers/plans/kairos-frontend-implementation.md).
+**Status** — Luminous Glass implemented and reviewed. See the [verification report](../superpowers/reviews/kairos-frontend-verification.md) for the final local results and release dependency gate. Implementation details and sequencing are recorded in the [plan](../superpowers/plans/kairos-frontend-implementation.md).
 
 | Decision | Reason, alternatives, and impact |
 | --- | --- |

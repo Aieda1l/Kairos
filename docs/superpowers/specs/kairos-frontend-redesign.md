@@ -1,6 +1,6 @@
 # Kairos frontend redesign
 
-**Status** — Luminous Glass approved. The implementation baseline is `origin/main` at `9318b51`, verified again during planning. The open Milestone 6 checkout is an older revision. See the [route and state audit](kairos-frontend-route-audit.md), [decision log](../../decisions/frontend-redesign.md), and [implementation plan](../plans/kairos-frontend-implementation.md).
+**Status** — Luminous Glass implemented for local review on `feat/kairos-luminous-glass`. See the [verification report](../reviews/kairos-frontend-verification.md). The implementation baseline is `origin/main` at `9318b51`, verified again during planning. The open Milestone 6 checkout is an older revision. See the [route and state audit](kairos-frontend-route-audit.md), [decision log](../../decisions/frontend-redesign.md), and [implementation plan](../plans/kairos-frontend-implementation.md).
 
 ## Product intent
 
