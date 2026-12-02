@@ -88,6 +88,77 @@ test('one verification serves both identity buttons',async({page})=>{
   await expect(page.getByRole('button',{name:'Continue with Microsoft',exact:true})).toBeEnabled();
 });
 
+test('retry resets a failed widget and restores both sign-in buttons', async ({ page }) => {
+  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `
+      window.turnstile = {
+        render(_element, options) {
+          this.options = options;
+          options['error-callback']();
+          return 'controlled-widget';
+        },
+        reset(id) {
+          if (id === 'controlled-widget') this.options.callback('fixture-google-' + crypto.randomUUID());
+        },
+        remove() {},
+      };
+    `,
+  }));
+  await page.goto('/sign-in?returnTo=%2Fsources');
+  await waitForAppHydration(page);
+
+  const google = page.getByRole('button', { name: 'Continue with Google' });
+  const microsoft = page.getByRole('button', { name: 'Continue with Microsoft' });
+  await expect(page.getByRole('status')).toHaveText(/verification failed/i);
+  await expect(google).toBeDisabled();
+  await expect(microsoft).toBeDisabled();
+  await page.getByRole('button', { name: 'Retry verification' }).press('Enter');
+  await expect(google).toBeEnabled();
+  await expect(microsoft).toBeEnabled();
+  await expect(page.locator('input[name="returnTo"]')).toHaveValue('/sources');
+});
+
+for (const failure of ['a blocked script request', 'an unavailable widget API'] as const) {
+  test(`retry reloads sign-in after ${failure} and keeps the return path`, async ({ page }) => {
+    let scriptRequests = 0;
+    await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', route => {
+      scriptRequests += 1;
+      if (scriptRequests === 1) {
+        if (failure === 'a blocked script request') return route.abort();
+        return route.fulfill({ contentType: 'application/javascript', body: '' });
+      }
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.turnstile = {
+            render(_element, options) {
+              options.callback('fixture-google-' + crypto.randomUUID());
+              return 'controlled-widget';
+            },
+            reset() {},
+            remove() {},
+          };
+        `,
+      });
+    });
+    await page.goto('/sign-in?returnTo=%2Fsources');
+    await waitForAppHydration(page);
+
+    await expect(page.getByRole('status')).toHaveText(/could not load human verification/i);
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Continue with Microsoft' })).toBeDisabled();
+    const signInUrl = page.url();
+    const reload = page.waitForEvent('request', request => request.isNavigationRequest() && request.url() === signInUrl);
+    await page.getByRole('button', { name: 'Retry verification' }).click();
+    await reload;
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Continue with Microsoft' })).toBeEnabled();
+    await expect(page.locator('input[name="returnTo"]')).toHaveValue('/sources');
+    expect(scriptRequests).toBe(2);
+  });
+}
+
 test('Open Kairos reuses the session in a new tab',async({context,page})=>{
   await prepareFixtureUser(context);
   await page.goto('/');

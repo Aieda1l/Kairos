@@ -15,9 +15,32 @@ export function AuthInitiationForm({siteKey,returnTo,action}:{
 }){
   const element=useRef<HTMLDivElement>(null),id=useRef<string|null>(null);
   const [ready,setReady]=useState(false),[token,setToken]=useState("");
-  const [failed,setFailed]=useState(false);
+  const [failure, setFailure] = useState<'load' | 'widget' | null>(null);
   const configured=siteKey.trim().length>0;
   const refresh=useCallback(()=>{setToken("");if(id.current)widget()?.reset(id.current);},[]);
+  const handleLoadError = useCallback(() => {
+    setToken('');
+    setFailure('load');
+  }, []);
+  const handleReady = useCallback(() => {
+    if (typeof widget()?.render === 'function') setReady(true);
+    else handleLoadError();
+  }, [handleLoadError]);
+
+  function retryVerification() {
+    const api = widget();
+    if (failure === 'widget' && id.current && api) {
+      try {
+        setFailure(null);
+        api.reset(id.current);
+        return;
+      } catch {
+        // Reload when the existing widget can no longer be reset.
+      }
+    }
+    window.location.reload();
+  }
+
   const [state,submit,pending]=useActionState(async(_previous:AuthActionState|null,data:FormData)=>{
     const providers=data.getAll('provider'),provider=providers[0];
     if(providers.length!==1||(provider!=='google'&&provider!=='microsoft-entra-id'))return {code:'AUTH_PROVIDER_INVALID',message:'Choose a sign-in provider and try again.'};
@@ -25,21 +48,41 @@ export function AuthInitiationForm({siteKey,returnTo,action}:{
   },null);
   useEffect(()=>{
     const api=widget();if(!configured||!ready||!element.current||!api)return;
-    const widgetId=api.render(element.current,{
-      sitekey:siteKey,action:PUBLIC_AUTH_CHALLENGE_ACTION,appearance:"interaction-only",size:"compact",
-      "response-field":false,callback:(value:string)=>{setFailed(false);setToken(value);},"expired-callback":refresh,
-      "error-callback":()=>{setToken("");setFailed(true);},"timeout-callback":refresh,
-    });
+    let widgetId: string | undefined;
+    try {
+      widgetId=api.render(element.current,{
+        sitekey:siteKey,action:PUBLIC_AUTH_CHALLENGE_ACTION,appearance:"interaction-only",size:"compact",
+        "response-field":false,callback:(value:string)=>{setFailure(null);setToken(value);},"expired-callback":refresh,
+        "error-callback":()=>{setToken("");setFailure("widget");},"timeout-callback":refresh,
+      });
+    } catch {
+      // A failed render leaves no widget to reset.
+    }
+    if (!widgetId) {
+      let active = true;
+      queueMicrotask(() => {
+        if (active) handleLoadError();
+      });
+      return () => { active = false; };
+    }
     id.current=widgetId;
     return ()=>{api.remove(widgetId);id.current=null;};
-  },[configured,ready,refresh,siteKey]);
+  },[configured,ready,refresh,siteKey,handleLoadError]);
+
+  let status = 'Complete verification to continue.';
+  if (!configured) status = 'Human verification is unavailable. Please try again later.';
+  else if (failure === 'load') status = 'Could not load human verification.';
+  else if (failure === 'widget') status = 'Verification failed. Please try again.';
+  else if (token) status = 'Verification complete. Choose either sign-in provider.';
+
   return <form action={submit} className="space-y-3">
-    {configured&&<Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={()=>setReady(true)}/>}
+    {configured&&<Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={handleReady} onError={handleLoadError}/>}
     <input type="hidden" name="cf-turnstile-response" value={token}/>
     <input type="hidden" name="returnTo" value={returnTo}/>
     <div ref={element} aria-label="Human verification" className="relative mx-auto h-[140px] w-[150px]"/>
-    <p role="status" className="text-sm text-[var(--muted)]">{!configured?'Human verification is unavailable. Please try again later.':token?'Verification complete. Choose either sign-in provider.':failed?'Verification failed. Please try again.':'Complete verification to continue.'}</p>
-    {state&&<p role="alert" className="text-sm text-red-600">{state.message}</p>}
+    <p role="status" className={failure ? 'text-sm text-[var(--danger)]' : 'text-sm text-[var(--muted)]'}>{status}</p>
+    {failure&&<Button className="w-full" type="button" variant="secondary" onClick={retryVerification}>Retry verification</Button>}
+    {state&&<p role="alert" className="text-sm text-[var(--danger)]">{state.message}</p>}
     <Button className="w-full" type="submit" name="provider" value="google" disabled={!token||pending}>Continue with Google</Button>
     <Button className="w-full" type="submit" name="provider" value="microsoft-entra-id" variant="secondary" disabled={!token||pending}>Continue with Microsoft</Button>
     {pending&&<p role="status" className="text-sm">Signing in…</p>}
