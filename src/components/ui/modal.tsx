@@ -5,8 +5,6 @@ const focusable = 'a[href], button:not([disabled]), input:not([disabled]), selec
 
 export function Modal({open,onClose,labelledBy,label,variant,children}:{open:boolean;onClose:()=>void;labelledBy?:string;label?:string;variant:"dialog"|"sheet";children:ReactNode}) {
   const dialogRef=useRef<HTMLDialogElement>(null);
-  const onCloseRef=useRef(onClose);
-  onCloseRef.current=onClose;
   useEffect(()=>{
     const dialog=dialogRef.current;
     if(!open||!dialog)return;
@@ -24,11 +22,11 @@ export function Modal({open,onClose,labelledBy,label,variant,children}:{open:boo
     };
   },[open]);
   if(!open)return null;
-  return <dialog ref={dialogRef} aria-labelledby={labelledBy} aria-label={label} onCancel={event=>{event.preventDefault();onCloseRef.current();}} onMouseDown={event=>{
+  return <dialog ref={dialogRef} aria-labelledby={labelledBy} aria-label={label} onCancel={event=>{event.preventDefault();onClose();}} onMouseDown={event=>{
     if(event.target!==event.currentTarget)return;
     const bounds=event.currentTarget.getBoundingClientRect();
     const outside=event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom;
-    if(outside){event.preventDefault();onCloseRef.current();}
+    if(outside){event.preventDefault();onClose();}
   }} onKeyDown={event=>{
     if(event.key!=="Tab")return;
     const items=Array.from(event.currentTarget.querySelectorAll<HTMLElement>(focusable)).filter(item=>item.getClientRects().length>0);

@@ -79,7 +79,7 @@ export function AuthInitiationForm({siteKey,returnTo,action}:{
     {configured&&<Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={handleReady} onError={handleLoadError}/>}
     <input type="hidden" name="cf-turnstile-response" value={token}/>
     <input type="hidden" name="returnTo" value={returnTo}/>
-    <div ref={element} aria-label="Human verification" className="relative mx-auto h-[140px] w-[150px]"/>
+    <div ref={element} role="group" aria-label="Human verification" className="relative mx-auto h-[140px] w-[150px]"/>
     <p role="status" className={failure ? 'text-sm text-[var(--danger)]' : 'text-sm text-[var(--muted)]'}>{status}</p>
     {failure&&<Button className="w-full" type="button" variant="secondary" onClick={retryVerification}>Retry verification</Button>}
     {state&&<p role="alert" className="text-sm text-[var(--danger)]">{state.message}</p>}
