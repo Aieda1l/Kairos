@@ -60,24 +60,16 @@ test("multi-user isolation protects hosted state and extension results",async({b
 
     await alicePage.goto("/sources");
     await waitForAppHydration(alicePage);
-    const aliceCanvas=alicePage.locator("section").filter({
-      has:alicePage.getByRole("heading",{name:"Canvas",exact:true}),
-    });
-    const aliceEd=alicePage.locator("section").filter({
-      has:alicePage.getByRole("heading",{name:"Ed",exact:true}),
-    });
+    const aliceCanvas=alicePage.getByRole("region",{name:"Canvas",exact:true});
+    const aliceEd=alicePage.getByRole("region",{name:"Ed",exact:true});
     await expect(aliceCanvas.getByText(/Connected/)).toBeVisible();
     await expect(aliceEd.getByText(/Not connected/)).toBeVisible();
     await expect(alicePage.getByLabel("Apple Account email")).toHaveValue(alice.calendarAccount);
 
     await bobPage.goto("/sources");
     await waitForAppHydration(bobPage);
-    const bobCanvas=bobPage.locator("section").filter({
-      has:bobPage.getByRole("heading",{name:"Canvas",exact:true}),
-    });
-    const bobEd=bobPage.locator("section").filter({
-      has:bobPage.getByRole("heading",{name:"Ed",exact:true}),
-    });
+    const bobCanvas=bobPage.getByRole("region",{name:"Canvas",exact:true});
+    const bobEd=bobPage.getByRole("region",{name:"Ed",exact:true});
     await expect(bobCanvas.getByText(/Not connected/)).toBeVisible();
     await expect(bobEd.getByText(/Connected/)).toBeVisible();
     await expect(bobPage.getByLabel("Apple Account email")).toHaveValue(bob.calendarAccount);

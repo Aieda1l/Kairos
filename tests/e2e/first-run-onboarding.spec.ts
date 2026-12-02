@@ -5,7 +5,7 @@ test('established empty account stays on the dashboard',async({page,context})=>{
   await prepareFixtureUser(context);
   await page.goto('/sources');await waitForAppHydration(page);
   for(const name of ['Canvas','Gradescope','Ed']){
-    const card=page.locator('section').filter({has:page.getByRole('heading',{name,exact:true})});
+    const card=page.getByRole('region',{name,exact:true});
     await expect(card.getByText('Not connected',{exact:true})).toBeVisible();
   }
   await page.goto('/assignments');await waitForAppHydration(page);
@@ -74,7 +74,7 @@ test('failed Canvas replacement retains the connected feed and accepted assignme
   await page.goto('/upcoming');await waitForAppHydration(page);
   await expect(page.getByText('Fixture Homework').first()).toBeVisible();
   await page.goto('/sources');await waitForAppHydration(page);
-  const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Canvas',exact:true})});
+  const card=page.getByRole('region',{name:'Canvas',exact:true});
   await card.getByLabel('Canvas calendar feed URL').fill('https://canvas.uw.edu/feeds/calendars/synthetic-invalid.ics?token=synthetic-replacement');
   const failed=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/sources/canvas/connect'&&response.request().method()==='POST');
   await card.getByRole('button',{name:'Connect Canvas',exact:true}).click();

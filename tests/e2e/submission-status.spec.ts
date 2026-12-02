@@ -100,7 +100,7 @@ test("syncs Canvas submission status through the Firefox page bridge without exp
   const secret="fixture-secret-never-echo";
   await page.goto("/sources");
   await waitForAppHydration(page);
-  const canvasCard=page.locator("section").filter({has:page.getByRole("heading",{name:"Canvas",exact:true})});
+  const canvasCard=page.getByRole("region",{name:"Canvas",exact:true});
   const feedUrl=`https://canvas.uw.edu/feeds/calendars/kairos-e2e-fixture.ics?token=${secret}`;
   await canvasCard.getByLabel("Canvas calendar feed URL").fill(feedUrl);
   await canvasCard.getByRole("button",{name:"Test connection"}).click();
