@@ -148,7 +148,7 @@ it("keeps repeated local hours in timestamp order in the agenda",()=>{
   expect(agenda.getAllByText("Canvas")).toHaveLength(2);
   expect(agenda.getAllByText("CSE")).toHaveLength(2);
   expect(agenda.getAllByText("1:30 AM")).toHaveLength(2);
-  expect(agenda.getByRole("button",{name:"Early deadline",exact:true}))
+  expect(agenda.getByRole("button",{name:"Early deadline"}))
     .toHaveAccessibleDescription("November 1, 2026 Canvas CSE 1:30 AM Status unavailable");
 
   const desktopAssignment=screen.getByRole("button",{name:/^View Early deadline/});
