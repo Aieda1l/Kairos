@@ -81,6 +81,7 @@ it('requires an explicit submission opt-in and persists it only on that step',as
 it('defers, resumes the same saved step, and stops on revision conflicts',async()=>{
   state={...state,currentStep:'canvas'};const view=mount();await click('Save for later');expect(state.status).toBe('deferred');
   view.unmount();mount();await click('Resume setup');expect(state.status).toBe('active');
+  expect(screen.getByRole('heading',{name:'Set up: Canvas',exact:true})).toHaveFocus();
   conflict=true;await click('Continue');
   expect(await screen.findByText(/progress changed/i)).toBeVisible();
   expect(screen.getByRole('heading',{name:'Canvas'})).toBeVisible();

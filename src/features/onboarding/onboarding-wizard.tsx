@@ -44,7 +44,7 @@ export function OnboardingWizard({initialState,initialTimeZone,canvasConnection,
     if(sequence===metadataSequence.current&&Array.isArray(body.drafts))setSaved(body.drafts.flatMap(item=>item&&typeof item==='object'&&'kind' in item&&['canvas','ed','caldav'].includes(String(item.kind))?[item.kind as DraftKind]:[]));
   }
   useEffect(()=>{const sequence=metadataSequence;void refreshMetadata().catch(()=>setError('Saved input availability could not be loaded. Try again.'));return ()=>{sequence.current++;};},[]);
-  useEffect(()=>{heading.current?.focus();},[state.currentStep]);
+  useEffect(()=>{heading.current?.focus();},[state.currentStep,state.status]);
   async function patch(command:OnboardingCommand){
     if(conflicted.current)throw new Error('Setup progress changed. Reload saved progress before continuing.');
     try{

@@ -16,7 +16,7 @@ for(const provider of ['google','microsoft'] as const){
     const before=await providerCalls(context);
     await controlledWidget(page,'valid');
     let calls=0;await page.route('https://'+host+'/**',route=>{calls++;return route.fulfill({contentType:'text/html',body:'Controlled identity authorization'});});
-    await page.goto('/sign-in');await waitForAppHydration(page);
+    await page.goto('/sign-in',{waitUntil:'domcontentloaded'});await waitForAppHydration(page);
     await page.getByRole('button',{name:label,exact:true}).click();
     // The first Auth.js route compiles on demand in the isolated dev server.
     await expect(page).toHaveURL(new RegExp('^https://'+host.replaceAll('.','\\.')+'/'),{timeout:15000});
@@ -121,13 +121,16 @@ test('retry resets a failed widget and restores both sign-in buttons', async ({ 
 
 for (const failure of ['a blocked script request', 'an unavailable widget API'] as const) {
   test(`retry reloads sign-in after ${failure} and keeps the return path`, async ({ page }) => {
-    let scriptRequests = 0;
+    let serveWidget = false;
+    let failedScriptRequests = 0;
+    let successfulScriptRequests = 0;
     await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', route => {
-      scriptRequests += 1;
-      if (scriptRequests === 1) {
+      if (!serveWidget) {
+        failedScriptRequests += 1;
         if (failure === 'a blocked script request') return route.abort();
         return route.fulfill({ contentType: 'application/javascript', body: '' });
       }
+      successfulScriptRequests += 1;
       return route.fulfill({
         contentType: 'application/javascript',
         body: `
@@ -145,17 +148,22 @@ for (const failure of ['a blocked script request', 'an unavailable widget API'] 
     await page.goto('/sign-in?returnTo=%2Fsources');
     await waitForAppHydration(page);
 
+    const token = page.locator('input[name="cf-turnstile-response"]');
     await expect(page.getByRole('status')).toHaveText(/could not load human verification/i);
+    expect(failedScriptRequests).toBeGreaterThan(0);
+    await expect(token).toHaveValue('');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Continue with Microsoft' })).toBeDisabled();
     const signInUrl = page.url();
     const reload = page.waitForEvent('request', request => request.isNavigationRequest() && request.url() === signInUrl);
+    serveWidget = true;
     await page.getByRole('button', { name: 'Retry verification' }).click();
     await reload;
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Continue with Microsoft' })).toBeEnabled();
+    await expect(token).toHaveValue(/^fixture-google-/);
     await expect(page.locator('input[name="returnTo"]')).toHaveValue('/sources');
-    expect(scriptRequests).toBe(2);
+    expect(successfulScriptRequests).toBeGreaterThan(0);
   });
 }
 
