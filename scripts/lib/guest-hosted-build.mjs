@@ -13,11 +13,9 @@ const fail = code => {
 };
 const envName = name => /^\.(?:env|dev\.vars)/i.test(name);
 const reviewedZodModules = new Set([
-  'b3c068af09904fae0b69e3f5a65ee3c1eb485b1c74fd39f7a6886ccc6cc9eb56',
-  'd942c31d0c6020df0284f30ece54581e7c70c85287a880c0ee0240d392e88176',
-  'c98fc345623c822521eaba4a513ee380cb457deee6a0fc59dc88aa25ae941bdc',
-  // Guest Ed timestamp normalization changes the worker bundle, not the Zod probe.
-  'a87da3ad988cdde36cb00e8662281e04f438364dc9680848b996538f2c155154',
+  // Zod 4.6.6 schema and guest parser chunks retain the reviewed jitless capability probe.
+  'efc069a3cfb2bcdf351ea831b64f8fbb3d2541293f561d86febf272d19778d2f',
+  'abe1e01a2d1a34bf8841848d76e1dba641b1ae219b5a8ffc45dd646d58c55d14',
 ]);
 export async function ownedOutput(path, {
   fresh = true
@@ -170,7 +168,7 @@ export async function inspectGuestHostedModules(root) {
   }
   const reviewed = {
     path: 'ssr/index.js',
-    ownerSha256: '2b1d450a77d98eda572b804df8f68c16b0945a61c98a8e8dd163df1f9ddbd083',
+    ownerSha256: '465b10955a1e6c7a5d5d423e3c5a324c1bbb0d391460629665d2953d0c0756d2',
     expressionSha256: 'b4a784718595ed2244c2ee4feed4bab62ff4c9369365286b13b1d3098183bb97',
     referencedBindings: [{
       type: 'ImportDeclaration',
@@ -193,7 +191,7 @@ export async function inspectGuestHostedModules(root) {
   }
   for (const dependency of [{
     path: 'node_modules/zod/v4/core/util.js',
-    sha256: '728f52b496620336775eafcdb91c0a574380086e53f215b55c58eedc1422c49c'
+    sha256: 'bb08133b11b478c8e715038fff26ebea204d7fd5443fba31fe138b142d202efb'
   }, {
     path: 'node_modules/zod/v4/core/doc.js',
     sha256: 'be4c1b1a1ad247cc70f360a572060edd7e0cea24252c3a319f33d247899c5643'
@@ -230,7 +228,7 @@ export async function inspectGuestHostedModules(root) {
       reason: 'Pinned Zod Function capability probe and aliased JIT compiler. workerd disables dynamic code; no platform sandbox claim.',
       dependencySources: [{
         path: 'node_modules/zod/v4/core/util.js',
-        sha256: '728f52b496620336775eafcdb91c0a574380086e53f215b55c58eedc1422c49c'
+        sha256: 'bb08133b11b478c8e715038fff26ebea204d7fd5443fba31fe138b142d202efb'
       }, {
         path: 'node_modules/zod/v4/core/doc.js',
         sha256: 'be4c1b1a1ad247cc70f360a572060edd7e0cea24252c3a319f33d247899c5643'
