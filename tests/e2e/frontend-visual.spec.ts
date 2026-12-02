@@ -19,8 +19,7 @@ async function installDeterministicBrowser(page:Page,theme:"light"|"dark"){
   await page.emulateMedia({colorScheme:theme,reducedMotion:"reduce"});
 }
 
-async function settleVisuals(page:Page){
-  await page.addStyleTag({content:"*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}"});
+async function waitForFonts(page:Page){
   await page.evaluate(async()=>{await document.fonts.ready;});
 }
 
@@ -31,7 +30,7 @@ async function expectRouteHeading(page:Page,route:FrontendRoute){
 async function captureRoute(page:Page,testInfo:TestInfo,route:FrontendRoute,width:number,theme:"light"|"dark"){
   await page.goto(route.path);
   await expectRouteHeading(page,route);
-  await settleVisuals(page);
+  await waitForFonts(page);
   await page.screenshot({
     path:testInfo.outputPath(`${theme}-${width}-${routeName(route.path)}.png`),
     fullPage:true,
@@ -105,7 +104,7 @@ test.describe("pinned host pixel comparisons",()=>{
       await installDeterministicBrowser(page,"light");
       await page.goto("/");
       await expectRouteHeading(page,publicRoutes[0]);
-      await settleVisuals(page);
+      await waitForFonts(page);
       await expect(page).toHaveScreenshot(`landing-${width}.png`,{fullPage:true});
     });
 
@@ -119,7 +118,7 @@ test.describe("pinned host pixel comparisons",()=>{
       await page.goto("/upcoming");
       await waitForAppHydration(page);
       await expect(page.getByText("Fixture Homework").first()).toBeVisible();
-      await settleVisuals(page);
+      await waitForFonts(page);
       await expect(page).toHaveScreenshot(`upcoming-populated-${width}.png`,{fullPage:true});
     });
   }
@@ -134,7 +133,7 @@ test.describe("pinned host pixel comparisons",()=>{
     await waitForAppHydration(page);
     await openOctober2026(page);
     await expect(page.getByRole("region",{name:"Month agenda"}).getByText("Fixture Homework")).toBeVisible();
-    await settleVisuals(page);
+    await waitForFonts(page);
     await expect(page).toHaveScreenshot("calendar-agenda-375.png",{fullPage:true});
   });
 });
