@@ -5,6 +5,12 @@ async function providerCalls(context:BrowserContext){
   expect(response.status()).toBe(200);
   const data=await response.json();expect(data.providerCalls).toEqual(expect.any(Number));return data.providerCalls as number;
 }
+async function expectIdentityGetRejected(context: BrowserContext, provider: string) {
+  const response = await context.request.get('/api/auth/signin/' + provider, { maxRedirects: 0 });
+  expect(response.status()).toBe(405);
+  expect(response.headers().location).toBeUndefined();
+  expect((await response.json()).code).toBe('AUTH_INITIATION_REQUIRES_POST');
+}
 async function controlledWidget(page:Page,mode:'valid'|'invalid'|'missing'|'wrong-host'|'wrong-action'){
   await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*',route=>route.fulfill({contentType:'application/javascript',body:
     'window.turnstile={render:function(el,o){const p="google";const m='+JSON.stringify(mode)+';const token=m==="missing"?"":m==="invalid"?"fixture-invalid-"+crypto.randomUUID():"fixture-"+p+"-"+crypto.randomUUID()+(m==="valid"?"":"-"+m);o.callback(token);return p;},reset:function(){},remove:function(){}};'}));
@@ -12,17 +18,20 @@ async function controlledWidget(page:Page,mode:'valid'|'invalid'|'missing'|'wron
 for(const provider of ['google','microsoft'] as const){
   const label=provider==='google'?'Continue with Google':'Continue with Microsoft';
   const host=provider==='google'?'accounts.google.com':'login.microsoftonline.com';
+  const slug=provider==='google'?'google':'microsoft-entra-id';
   test(provider+' valid challenge reaches controlled identity authorization',async({page,context})=>{
+    // Allow the cold route request its full timeout plus the usual browser test budget.
+    test.setTimeout(60_000);
+    await expectIdentityGetRejected(context, slug);
     const before=await providerCalls(context);
     await controlledWidget(page,'valid');
     let calls=0;await page.route('https://'+host+'/**',route=>{calls++;return route.fulfill({contentType:'text/html',body:'Controlled identity authorization'});});
     await page.goto('/sign-in',{waitUntil:'domcontentloaded'});await waitForAppHydration(page);
     await page.getByRole('button',{name:label,exact:true}).click();
-    // The first Auth.js route compiles on demand in the isolated dev server.
     await expect(page).toHaveURL(new RegExp('^https://'+host.replaceAll('.','\\.')+'/'),{timeout:15000});
     expect(calls).toBe(1);
     expect(await providerCalls(context)).toBeGreaterThan(before);
-    const cookie=(await context.cookies('http://127.0.0.1:3000/api/auth/callback')).find(c=>c.name==='kairos.auth-attempt.'+(provider==='google'?'google':'microsoft-entra-id'));
+    const cookie=(await context.cookies('http://127.0.0.1:3000/api/auth/callback')).find(c=>c.name==='kairos.auth-attempt.'+slug);
     expect(cookie).toMatchObject({httpOnly:true,path:'/api/auth/callback'});
   });
   for(const mode of ['missing','invalid','wrong-host','wrong-action'] as const){
@@ -44,11 +53,15 @@ for(const provider of ['google','microsoft'] as const){
 }
 test('direct identity GET and POST routes cannot bypass public initiation',async({context})=>{
   const before=await providerCalls(context);
-  for(const provider of ['google','microsoft-entra-id'])for(const method of ['GET','POST']){
-    const response=await context.request.fetch('/api/auth/signin/'+provider,{method,maxRedirects:0,
-      ...(method==='POST'?{headers:{origin:'http://127.0.0.1:3000'},form:{'cf-turnstile-response':''}}:{})});
-    expect(response.status()).toBe(method==='GET'?405:400);
-    expect((await response.json()).code).toBe(method==='GET'?'AUTH_INITIATION_REQUIRES_POST':'AUTH_CHALLENGE_FAILED');
+  for(const provider of ['google','microsoft-entra-id']){
+    await expectIdentityGetRejected(context, provider);
+    const response = await context.request.post('/api/auth/signin/' + provider, {
+      maxRedirects: 0,
+      headers: { origin: 'http://127.0.0.1:3000' },
+      form: { 'cf-turnstile-response': '' },
+    });
+    expect(response.status()).toBe(400);
+    expect((await response.json()).code).toBe('AUTH_CHALLENGE_FAILED');
   }
   expect(await providerCalls(context)).toBe(before);
 });
