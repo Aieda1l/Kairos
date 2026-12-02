@@ -148,6 +148,12 @@ test("publishes Canvas deadlines to iCloud idempotently without exposing calenda
   expect(recreated.events).toHaveLength(1);
   expect(recreated.events[0]!.id).toBe(remoteEventId);
 
+  await icloudCard.getByRole("button",{name:"Remove generated Apple iCloud Calendar events"}).click();
+  await expect.poll(async()=> (await readState()).events.length).toBe(0);
+  await expect(icloudCard.getByRole("button",{name:"Disconnect Apple iCloud Calendar"})).toBeVisible();
+  await icloudCard.getByRole("button",{name:"Sync Apple iCloud Calendar"}).click();
+  await expect.poll(async()=> (await readState()).events.length).toBe(1);
+
   const failProvider=await request.post("/api/test-fixtures/calendar-mode",{
     data:{mode:"network-error"},
   });
@@ -157,6 +163,14 @@ test("publishes Canvas deadlines to iCloud idempotently without exposing calenda
   await page.getByRole("button",{name:"Sync All"}).click();
   await expect(page.getByText(/Calendar destinations: Apple iCloud Calendar could not be synchronized/i)).toBeVisible();
   await expect(page.getByText("Fixture Homework").first()).toBeVisible();
+
+  // Disconnect only removes the local connection; it does not delete the calendar or its events.
+  await request.post("/api/test-fixtures/calendar-mode",{data:{mode:"normal"}});
+  await page.getByRole("link",{name:"Sources"}).click();
+  await icloudCard.getByRole("button",{name:"Disconnect Apple iCloud Calendar"}).click();
+  await expect(icloudCard.getByRole("button",{name:"Connect iCloud",exact:true})).toBeVisible();
+  expect((await readState()).calendarExists).toBe(true);
+  expect((await readState()).events).toHaveLength(1);
 
   const rendered=await page.locator("body").innerText();
   const responses=responseBodies.join("\n");

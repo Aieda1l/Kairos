@@ -80,7 +80,7 @@ export function CalendarDestinations({beforeOAuth,returnTo}:{beforeOAuth?:()=>Pr
   }
 
   return (
-    <section className="mt-8">
+    <section id="calendar-destinations" className="mt-8">
       <div className="mb-4">
         <p className="text-sm text-[var(--muted)]">Outbound sync</p>
         <h2 className="text-xl font-semibold">Calendar destinations</h2>
