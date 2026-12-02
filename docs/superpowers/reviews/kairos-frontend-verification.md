@@ -52,6 +52,14 @@ The original production dependency gate was cleared by the runtime patch, verifi
 - The patch branch passed 108 focused tests. The integrated branch passed 2,530 Vitest tests with 53 skips.
 - The Chromium and Firefox regression selection returned 51 first-pass results, one pass on retry and five Firefox skips for Chromium pixel comparisons. All five pixel references matched without regeneration. In the Firefox privacy-boundary case, the first attempt received HTTP 500 during a local Miniflare fetch error. The retry returned the expected 403 responses and verified that saved settings were preserved.
 
-Hosted preview and live sign-in and calendar consent remain pending. The committed preview configuration has a placeholder D1 binding. Hosted acceptance requires a configured preview database and approved provider test accounts.
+### Hosted preview
+
+The signed-out Luminous Glass build is live at [preview.mykairos.me](https://preview.mykairos.me/). The standalone Cloudflare Worker is `kairos-preview`, version `0435c8a7-5f3e-4157-9d92-e1ded93ef2c5`, built from `2f7393d`.
+
+The effective deployed `DB` binding matches `kairos-preview` and is distinct from production. The preview database was empty of account and provider data, and all eight migrations were verified after applying the six that were pending. The Worker has a dedicated preview hostname, two preview-only keys, and no provider OAuth or Turnstile bindings.
+
+Hosted checks returned HTTP 200 for the landing, legal and support pages, sign-in, health, and the Geist font. Calendar redirected to sign-in on the preview host. Guest access returned the themed 404. Chromium showed the landing at 375px and 1440px without horizontal overflow and confirmed both sign-in buttons were disabled. Public DNS and the browser's default resolver were verified.
+
+The [hosted preview receipt](../../../artifacts/frontend-redesign/hosted-preview/receipt.json) and [mobile capture](../../../artifacts/frontend-redesign/hosted-preview/landing-375.png) record the deployed build. Live identity testing requires preview provider registrations and approved test accounts. Hosted calendar OAuth currently requires the production origin in [the callback origin check](../../../src/lib/calendar/local-oauth-origin.ts).
 
 Verification ran on native Windows. The Kairos Docker verifier and Ubuntu WSL distro remained stopped.
