@@ -44,6 +44,14 @@ For the pixel recheck, use the same Windows and Playwright 1.63 Chromium environ
 
 ## Release status
 
-Production release remains gated on the inherited runtime advisories. The lockfile already pins Next.js 16.4.1 and `react-server-dom-webpack` 19.3.0. The production dependency audit reported six findings, including a critical React Server Components advisory and a high-severity Zod advisory. The audit reports affected installed versions. Deployment-specific reachability remains unverified. [Next.js security release](https://nextjs.org/blog/november-2026-security-release) · [React Server Components advisory](https://github.com/advisories/GHSA-xqc2-xf4c-x3h3)
+The original production dependency gate was cleared by the runtime patch, verified on Luminous Glass at `d209f64`. The independently tested patch is `49e91f3` on `fix/kairos-runtime-advisories`.
 
-The Kairos Docker verifier and Ubuntu WSL distro were stopped at the user's request. Final browser and package reruns used native Windows. Docker Desktop remained running for the separate Meridian containers.
+- Updated Next.js to `16.4.6`, React, React DOM and React Server Components to `19.3.1`, Zod to `4.6.6`, and fast-xml-parser to `5.12.1`. The lockfile also resolves fast-uri `3.1.9` and Terser `5.51.4`. [Next.js security release](https://nextjs.org/blog/november-2026-security-release) · [React Server Components advisory](https://github.com/advisories/GHSA-xqc2-xf4c-x3h3)
+- The production dependency audit went from six findings to zero. The full audit still lists 17 inherited development-tooling findings. The runtime patch adds no findings to that list.
+- Typecheck and both production builds passed. The exact Worker package graph passed after its generated fingerprints were refreshed. Request-time dashboard rendering, the production safety check, the 80 Worker asset checks and the native Worker abuse probe passed.
+- The patch branch passed 108 focused tests. The integrated branch passed 2,530 Vitest tests with 53 skips.
+- The Chromium and Firefox regression selection returned 51 first-pass results, one pass on retry and five Firefox skips for Chromium pixel comparisons. All five pixel references matched without regeneration. In the Firefox privacy-boundary case, the first attempt received HTTP 500 during a local Miniflare fetch error. The retry returned the expected 403 responses and verified that saved settings were preserved.
+
+Hosted preview and live sign-in and calendar consent remain pending. The committed preview configuration has a placeholder D1 binding. Hosted acceptance requires a configured preview database and approved provider test accounts.
+
+Verification ran on native Windows. The Kairos Docker verifier and Ubuntu WSL distro remained stopped.
