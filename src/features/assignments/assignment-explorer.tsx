@@ -70,7 +70,7 @@ export function AssignmentExplorer({
 
   return (
     <div className="space-y-5">
-      <Surface className="p-4">{controls}</Surface>
+      {controls&&(syncControls===undefined?<Surface className="p-4">{controls}</Surface>:controls)}
       <AssignmentFilterBar courses={courses} value={filters} onChange={setFilters}/>
       {!hasUpcoming&&(hasFilters&&hasAnyUpcoming
         ? <EmptyState title="No matching assignments" description="Try another search or clear your filters." action={<Button type="button" onClick={()=>setFilters({course:"",source:"",search:""})}>Clear filters</Button>}/>

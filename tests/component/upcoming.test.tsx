@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {render,screen,waitFor} from "@testing-library/react";
+import {render,screen,waitFor,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {beforeEach,expect,it,vi} from "vitest";
 import {AssignmentExplorer} from "@/features/assignments/assignment-explorer";
@@ -152,4 +152,31 @@ it("keeps same-title assignments from different sources independent",()=>{
   expect(screen.getAllByRole("button",{name:"View Shared title details"})).toHaveLength(2);
   expect(screen.getByRole("link",{name:"Open Shared title in canvas"})).toHaveAttribute("href","https://example.com/canvas");
   expect(screen.getByRole("link",{name:"Open Shared title in gradescope"})).toHaveAttribute("href","https://example.com/gradescope");
+});
+
+it("uses a full-width mobile search above side-by-side course and source filters",()=>{
+  render(<AssignmentExplorer assignments={groupedItems} timeZone="America/Los_Angeles" canvasConnected syncControls={null}/>);
+  const search=screen.getByLabelText("Search");
+  const filterBar=search.closest("[data-assignment-filters]");
+  expect(filterBar).toHaveClass("grid-cols-2");
+  expect(search.parentElement).toHaveClass("col-span-2");
+  expect(screen.getByLabelText("Course").parentElement).not.toHaveClass("col-span-2");
+  expect(screen.getByLabelText("Source").parentElement).not.toHaveClass("col-span-2");
+});
+
+it("keeps a custom guest sync summary out of an extra surface card",()=>{
+  render(<AssignmentExplorer assignments={groupedItems} timeZone="America/Los_Angeles" canvasConnected syncControls={<section aria-label="Guest source sync">Guest sync</section>}/>);
+  expect(screen.getByRole("region",{name:"Guest source sync"}).parentElement).not.toHaveAttribute("data-surface");
+});
+
+it("keeps the exact 44px source link target beside the compact assignment content",()=>{
+  render(<AssignmentExplorer assignments={groupedItems} timeZone="America/Los_Angeles" canvasConnected syncControls={null}/>);
+  const details=screen.getByRole("button",{name:"View Overdue homework details"});
+  const sourceLink=screen.getByRole("link",{name:"Open Overdue homework in canvas"});
+  const row=details.closest("article");
+  expect(row).not.toBeNull();
+  expect(row).toHaveClass("gap-2");
+  expect(sourceLink.parentElement).toBe(row);
+  expect(sourceLink).toHaveClass("min-h-11","min-w-11");
+  expect(within(row!).getByText("Canvas")).toBeVisible();
 });

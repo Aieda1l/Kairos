@@ -1,5 +1,5 @@
-import {PageHeading} from "@/components/ui/page-heading";
 import {AssignmentExplorer} from "@/features/assignments/assignment-explorer";
+import {ConnectedSourceSyncControls} from "@/features/sync/connected-source-sync-controls";
 import {D1AssignmentRepository} from "@/lib/db/d1/repositories/assignments";
 import {D1SourceConnectionRepository} from "@/lib/db/d1/repositories/source-connections";
 import {D1SettingsRepository} from "@/lib/db/d1/repositories/settings";
@@ -14,11 +14,12 @@ export default async function UpcomingPage(){
   ]);
 
   return <div className="space-y-6">
-    <PageHeading title="Upcoming" description={`Times shown in ${timeZone}`}/>
+    <ConnectedSourceSyncControls canvasConnected={Boolean(connection?.enabled)} heading={{title:"Upcoming",description:`Times shown in ${timeZone}`}}/>
     <AssignmentExplorer
       assignments={assignments}
       timeZone={timeZone}
       canvasConnected={Boolean(connection?.enabled)}
+      syncControls={null}
     />
   </div>;
 }

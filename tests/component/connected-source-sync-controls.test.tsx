@@ -196,6 +196,35 @@ it("renders calendar warnings separately from source warnings",()=>{
   expect(screen.getByText(/Calendar destinations: Google Calendar could not be synchronized/i)).toBeVisible();
 });
 
+it("places one account sync action in the page heading and opaque feedback panels below it",()=>{
+  state.submissionPhase="partial";
+  state.submissionMessage="Some Canvas statuses failed.";
+  state.calendarPhase="error";
+  state.calendarMessage="Google Calendar could not be synchronized.";
+
+  render(<ConnectedSourceSyncControls canvasConnected heading={{title:"Upcoming",description:"Times shown in America/Los_Angeles"}}/>);
+
+  const header=screen.getByRole("heading",{name:"Upcoming"}).closest("header");
+  expect(header).not.toBeNull();
+  expect(screen.getAllByRole("button",{name:"Sync All"})).toHaveLength(1);
+  expect(header).toContainElement(screen.getByRole("button",{name:"Sync All"}));
+  for(const feedback of [
+    screen.getByText(/Canvas submissions: Some Canvas statuses failed/i),
+    screen.getByText(/Calendar destinations: Google Calendar could not be synchronized/i),
+  ]){
+    expect(header).not.toContainElement(feedback);
+    expect(feedback).toHaveClass("bg-[var(--surface)]");
+  }
+});
+
+it("keeps the account page heading when no provider exposes a sync action",()=>{
+  state.gradescopeConnected=false;
+  state.edConnected=false;
+  render(<ConnectedSourceSyncControls canvasConnected={false} heading={{title:"Upcoming",description:"Times shown in America/Los_Angeles"}}/>);
+  expect(screen.getByRole("heading",{name:"Upcoming"})).toBeVisible();
+  expect(screen.queryByRole("button",{name:"Sync All"})).not.toBeInTheDocument();
+});
+
 it("dispatches only server-admitted sources before calendars",async()=>{
   const user=userEvent.setup();
   vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>{
