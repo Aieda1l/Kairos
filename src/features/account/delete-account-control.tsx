@@ -3,6 +3,7 @@ import {providerRecoveryMessage} from "@/lib/abuse/client-errors";
 
 import {useState} from "react";
 import {useRouter} from "next/navigation";
+import {Surface} from "@/components/ui/surface";
 import {Alert} from "@/components/ui/alert";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
@@ -38,7 +39,7 @@ export function DeleteAccountControl(){
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--danger)]/40 bg-[var(--surface)] p-5">
+    <Surface className="border-[var(--danger)]/40 p-5 sm:p-6"><section>
       <h2 className="font-medium">Delete account</h2>
       <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
         This permanently deletes your Kairos account and stored Kairos data. Remote calendar events are not removed automatically. If you want them removed, use <strong>Remove generated events</strong> in Calendar destinations first.
@@ -62,6 +63,6 @@ export function DeleteAccountControl(){
         </Button>
       </div>
       {message&&<div className="mt-4"><Alert>{message}</Alert></div>}
-    </section>
+    </section></Surface>
   );
 }

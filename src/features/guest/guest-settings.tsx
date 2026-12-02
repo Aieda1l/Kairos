@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import {useState} from "react";
+import {PageHeading} from "@/components/ui/page-heading";
+import {Surface} from "@/components/ui/surface";
 import {Button} from "@/components/ui/button";
 import {ThemeToggle} from "@/components/theme-toggle";
 import {TimezoneControl} from "@/features/settings/timezone-control";
@@ -19,8 +21,8 @@ function TimezoneSettings({initial}:{initial:string}){
 }
 export function GuestSettings(){
   const guest=useGuest();
-  return <div className="space-y-5"><h1 className="text-2xl font-semibold">Settings</h1>
-    {guest.phase==="ready"&&<section className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"><h2 className="text-lg font-semibold">Display preferences</h2><p className="text-sm text-[var(--muted)]">Timezone, filters and source preferences belong to this guest workspace. Theme is shared across this browser.</p><ThemeToggle/><TimezoneSettings key={guest.snapshot.datasetId} initial={guest.snapshot.preferences.timeZone}/></section>}
+  return <div className="max-w-2xl space-y-6"><PageHeading title="Settings" description="Manage preferences and data stored in this browser."/>
+    {guest.phase==="ready"&&<Surface className="p-5 sm:p-6"><section className="space-y-4"><h2 className="text-lg font-semibold">Display preferences</h2><p className="text-sm text-[var(--muted)]">Timezone, filters and source preferences belong to this guest workspace. Theme is shared across this browser.</p><ThemeToggle/><TimezoneSettings key={guest.snapshot.datasetId} initial={guest.snapshot.preferences.timeZone}/></section></Surface>}
     <GuestBackupControls/>
     <p><Link href="/guest/sources" className="inline-flex min-h-11 items-center underline underline-offset-4">Manage guest sources and credentials</Link></p>
     <nav aria-label="Guest help" className="flex flex-wrap gap-4">{["Privacy","Terms","Support"].map(name=><Link key={name} href={`/${name.toLowerCase()}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{name}</Link>)}</nav>

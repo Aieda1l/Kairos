@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useId,useRef,useState} from "react";
+import {Surface} from "@/components/ui/surface";
 import {Button} from "@/components/ui/button";
 import {parseGuestBackup,serializeGuestBackup} from "@/lib/guest/backup";
 import {GuestDataError,guestSafeMessage} from "@/lib/guest/errors";
@@ -56,7 +57,7 @@ export function GuestBackupControls(){
   if(guest.phase==="loading")return <p role="status">Loading browser storage…</p>;
   if(!datasetId)return <p>Browser storage identity could not be read. Check storage permissions and reload. If needed, use your browser’s site data settings to clear Kairos data. This removes local coursework and may also sign you out of your account.</p>;
   const snapshot=guest.phase==="ready"?guest.snapshot:null;
-  return <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6" aria-labelledby={`${id}-heading`}>
+  return <Surface className="p-5 sm:p-6"><section className="space-y-4" aria-labelledby={`${id}-heading`}>
     <h2 id={`${id}-heading`} className="text-lg font-semibold">Backup and local data</h2>
     <p className="text-sm text-[var(--muted)]">Backups contain private coursework and grades, but no credentials. Keep them somewhere private. Browser data loss has no server restore. Import replaces this guest workspace; it does not transfer data into an account.</p>
     {snapshot&&<><Button disabled={busy||!lifecycle?.isActive()} onClick={()=>{void exportFile();}}>Export guest backup</Button>
@@ -66,12 +67,12 @@ export function GuestBackupControls(){
       <p>Replace all local guest coursework and preferences? This clears saved credentials and stops pending work.</p>
       <div className="flex flex-wrap gap-3"><Button variant="danger" disabled={busy} onClick={()=>{void confirm(preview.backup,preview.datasetId);}}>Replace local data</Button><Button variant="secondary" disabled={busy} onClick={()=>{setPreview(null);importRef.current?.focus();}}>Cancel import</Button></div>
     </div>}
-    <div><Button ref={clearRef} variant="danger" disabled={busy} onClick={()=>{setPreview(null);setClearId(datasetId);setError(null);setMessage(null);}}>Clear guest data</Button></div>
+    <div className="space-y-3 border-t border-[var(--border)] pt-5"><h3 className="font-medium">Clear local guest data</h3><p className="text-sm text-[var(--muted)]">Clearing removes guest coursework, preferences and remembered credentials from this browser. Account data is unchanged.</p><Button ref={clearRef} variant="danger" disabled={busy} onClick={()=>{setPreview(null);setClearId(datasetId);setError(null);setMessage(null);}}>Clear guest data</Button></div>
     {clearId===datasetId&&<div ref={clearPreviewRef} tabIndex={-1} role="region" aria-label="Clear guest data confirmation" className="space-y-3 rounded-xl border border-[var(--border)] p-4">
       <p>{snapshot?`${snapshot.connections.length} sources, ${snapshot.courses.length} courses, ${snapshot.assignments.length} assignments and ${snapshot.statuses.length} statuses will be removed.`:"Saved coursework is unreadable; counts are unavailable. This clears the guest workspace identified by its readable storage metadata."}</p>
       <p>Clear guest coursework, preferences and remembered credentials from this browser? Export a backup first if you need these records. This does not delete account data, sign out of an account, revoke provider access, or erase downloaded backups.</p>
       <div className="flex flex-wrap gap-3"><Button variant="danger" disabled={busy} onClick={()=>{void confirm(null,clearId);}}>Confirm clear guest data</Button><Button variant="secondary" disabled={busy} onClick={()=>{setClearId(null);clearRef.current?.focus();}}>Cancel clear</Button></div>
     </div>}
     {busy&&<p role="status">Saving local changes…</p>}{message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
-  </section>;
+  </section></Surface>;
 }

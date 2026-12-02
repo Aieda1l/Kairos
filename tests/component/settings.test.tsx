@@ -148,10 +148,13 @@ it("requires explicit confirmation before deleting the hosted account",async()=>
   vi.stubGlobal("fetch",fetchMock);
   render(<SettingsPage/>);
 
-  expect(screen.getByRole("heading",{name:"Delete account"})).toBeInTheDocument();
+  expect(screen.getByRole("heading",{name:"Delete account"}).closest("[data-surface]" )).toHaveAttribute("data-surface","solid");
   expect(screen.getByText(/Remove generated events/i)).toBeInTheDocument();
   const button=screen.getByRole("button",{name:"Delete my account"});
   expect(button).toBeDisabled();
+  await user.type(screen.getByLabelText(/type DELETE/i),"delete");
+  expect(button).toBeDisabled();
+  await user.clear(screen.getByLabelText(/type DELETE/i));
   await user.type(screen.getByLabelText(/type DELETE/i),"DELETE");
   expect(button).toBeEnabled();
   await user.click(button);

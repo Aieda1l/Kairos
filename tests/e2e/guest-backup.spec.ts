@@ -9,7 +9,8 @@ async function importBackup(page:Page,text=backup){
   await page.goto("/guest/settings");await page.getByLabel("Import guest backup").setInputFiles({name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});await page.getByRole("button",{name:"Replace local data"}).click();await expect(page.getByText(/Backup imported/)).toBeVisible();
 }
 test("imports, exports and clears local data with confirmation, privately and offline",async({page,context})=>{
-  const capture=await sealGuestJourney(page);await page.setViewportSize({width:320,height:900});await page.goto("/guest/settings");
+  const capture=await sealGuestJourney(page);await page.setViewportSize({width:375,height:900});await page.goto("/guest/settings");
+  for(const control of [page.getByLabel("Import guest backup"),page.getByRole("button",{name:"Export guest backup"}),page.getByRole("button",{name:"Clear guest data",exact:true})]){await expect(control).toBeVisible();const box=await control.boundingBox();expect(box).not.toBeNull();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(375);}
   await page.getByRole("button",{name:"Toggle theme"}).click();const savedTheme=await page.evaluate(()=>localStorage.getItem("theme"));expect(savedTheme).not.toBeNull();
   await page.getByLabel("Import guest backup").setInputFiles({name:"backup.json",mimeType:"application/json",buffer:Buffer.from(backup)});
   await expect(page.getByText(/1 source.*0 courses.*1 assignment/i)).toBeVisible();await page.getByRole("button",{name:"Replace local data"}).click();await expect(page.getByText(/Backup imported/)).toBeVisible();

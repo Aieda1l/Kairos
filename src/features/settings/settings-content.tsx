@@ -1,6 +1,8 @@
 "use client";
 import { useEffect,useRef, useState } from "react";
 import {useRouter} from 'next/navigation';
+import {PageHeading} from "@/components/ui/page-heading";
+import {Surface} from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import {TimezoneControl} from '@/features/settings/timezone-control';
 import { Alert } from "@/components/ui/alert";
@@ -118,19 +120,16 @@ export function SettingsContent({account={name:null,email:null,identityProvider:
   }
 
   return (
-    <div className="max-w-2xl">
-      <header className="mb-6">
-        <p className="text-sm text-[var(--muted)]">Preferences</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-      </header>
+    <div className="max-w-2xl space-y-6">
+      <PageHeading title="Settings" description="Manage your account, connections and preferences."/>
       <div className="space-y-5">
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+        <Surface className="p-5 sm:p-6"><section>
           <h2 className="mb-4 font-medium">Account</h2>
           <dl><DiagnosticRow label="Name" value={account.name??'Not provided'}/><DiagnosticRow label="Email" value={account.email??'Not provided'}/><DiagnosticRow label="Identity provider" value={account.identityProvider==='google'?'Google':account.identityProvider==='microsoft'?'Microsoft':'Unknown'}/></dl>
           <p className="my-4 text-sm text-[var(--muted)]">Calendar permissions are connected separately from your Kairos identity.</p>
           <SignOutControl/>
-        </section>
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+        </section></Surface>
+        <Surface className="p-5 sm:p-6"><section>
           <h2 className="mb-4 font-medium">Connections</h2>
           <dl><DiagnosticRow label="Sources" value={sources.length?sources.map(source=>source.kind==='canvas'?'Canvas':source.kind==='ed'?'Ed':'Gradescope').join(', '):'None connected'}/><DiagnosticRow label="Calendar destinations" value={calendars.connections.length?calendars.connections.map(connection=>connection.provider==='google'?'Google Calendar':connection.provider==='microsoft'?'Microsoft Calendar':'Apple iCloud Calendar').join(', '):'None connected'}/></dl>
           <p className="mt-3 text-sm text-[var(--muted)]">Review sources to retry a temporary failure, renew expired consent, or choose recovery for a missing calendar.</p>
@@ -140,8 +139,8 @@ export function SettingsContent({account={name:null,email:null,identityProvider:
             ...(!gradescope.connection&&gradescope.recovery?[{...gradescope.recovery,href:gradescope.recovery.href??'/sources'}]:[]),
             ...calendars.connections.flatMap(connection=>{const notice=calendars.recoveryFor(connection.id);return notice?[{...notice,href:notice.href??'/sources'}]:[];}),
           ]}/>
-        </section>
-        <section className="space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+        </section></Surface>
+        <Surface className="p-5 sm:p-6"><section className="space-y-6">
           <div>
             <h2 className="font-medium">Appearance</h2>
             <p className="mb-2 text-sm text-[var(--muted)]">Choose the theme that is easiest to read.</p>
@@ -155,9 +154,9 @@ export function SettingsContent({account={name:null,email:null,identityProvider:
           </div>
           {message&&!recovery&&<Alert role="status">{message}</Alert>}
           {recovery&&<RecoveryPrompts notices={[recovery]} onRetry={retrySettings}/>}
-        </section>
+        </section></Surface>
 
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+        <Surface className="p-5 sm:p-6"><section>
           <div className="mb-4">
             <h2 className="font-medium">Submission status</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">Kairos Bridge reads status from an open, signed-in Canvas tab in this browser.</p>
@@ -175,7 +174,7 @@ export function SettingsContent({account={name:null,email:null,identityProvider:
             />
           </dl>
           <label className="mt-4 flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={enabled} disabled={preferenceSaving} onChange={event=>void savePreference(event.target.checked)}/>Enable browser submission refresh</label>
-        </section>
+        </section></Surface>
 
         <DeleteAccountControl/>
       </div>
