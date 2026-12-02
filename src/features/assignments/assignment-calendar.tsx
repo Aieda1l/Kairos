@@ -173,23 +173,23 @@ export function AssignmentCalendar({
               aria-hidden="true"
             />
           ))}
-          {days.map(day=>(
-            <button
-              key={day.key}
-              type="button"
-              aria-label={day.label}
-              aria-pressed={selectedDay===day.key}
-              onClick={()=>setSelectedDay(day.key)}
-              className={`min-h-12 bg-[var(--surface)] px-1 py-1 text-center hover:bg-[var(--surface-muted)] ${selectedDay===day.key ? "font-bold outline outline-2 outline-inset outline-[var(--accent)]" : ""}`}
-            >
-              <span>{format(day.date,"d")}</span>
-              {day.assignments.length>0&&(
-                <span className="block text-xs text-[var(--muted)]">
-                  {day.assignments.length}
-                </span>
-              )}
-            </button>
-          ))}
+          {days.map(day=>{
+            const count=day.assignments.length;
+            const label=count===0?day.label:`${day.label}, ${count} ${count===1?"assignment":"assignments"}`;
+            return (
+              <button
+                key={day.key}
+                type="button"
+                aria-label={label}
+                aria-pressed={selectedDay===day.key}
+                onClick={()=>setSelectedDay(day.key)}
+                className={`min-h-12 bg-[var(--surface)] px-1 py-1 text-center hover:bg-[var(--surface-muted)] ${selectedDay===day.key ? "font-bold outline outline-2 outline-inset outline-[var(--accent)]" : ""}`}
+              >
+                <span>{format(day.date,"d")}</span>
+                {count>0&&<span className="block text-xs text-[var(--muted)]">{count}</span>}
+              </button>
+            );
+          })}
         </div>
         <AssignmentCalendarTimeZoneContext.Provider value={timeZone}>
           <AssignmentCalendarAgenda

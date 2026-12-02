@@ -31,6 +31,7 @@ test("narrow calendar filters dates and opens details",async({page})=>{
   await expect(assignment).toContainText("Canvas");
   await expect(assignment).toContainText("CSE 999");
   await expect(assignment).toContainText("11:59 PM");
+  await expect(page.getByRole("button",{name:"October 8, 2026, 1 assignment"})).toBeVisible();
 
   await page.getByRole("button",{name:"October 1, 2026"}).click();
   await expect(agenda.getByText("No deadlines on this date.")).toBeVisible();

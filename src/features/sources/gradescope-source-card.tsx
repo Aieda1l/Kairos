@@ -2,6 +2,7 @@
 import {ConnectionCard} from "@/components/ui/connection-card";
 import {RecoveryPrompts} from '@/features/recovery/recovery-prompts';
 import {getRecoveryNotice} from '@/lib/recovery/presentation';
+import {FIREFOX_ADDON_LISTING_URL} from '@/lib/extension-distribution';
 
 
 import { useState } from "react";
@@ -27,6 +28,7 @@ export function GradescopeSourceCard(){
 
 
   const busy=gradescope.phase==="discovering"||gradescope.phase==="syncing";
+  const lastSuccessfulAt=gradescope.lastSuccessfulAt??gradescope.connection?.lastSyncCompletedAt;
   const statusConnection:SourceConnection|null=gradescope.connection?{
     ...gradescope.connection,
     lastSyncStatus:gradescope.lastSuccessfulAt
@@ -52,7 +54,10 @@ export function GradescopeSourceCard(){
   return (
     <ConnectionCard title="Gradescope" description="Read assignment dates, submission state, and published grades from an open, signed-in Gradescope tab in this browser. Kairos never asks for your Gradescope password." status={<SourceStatus connection={statusConnection}/>}>
 
-      <p className="text-sm text-[var(--muted)]">Open Gradescope in a supported browser with Kairos Bridge, sign in, then discover and choose your courses.</p>
+      <p className="text-sm text-[var(--muted)]">
+        Install Kairos Bridge for desktop Firefox from <a className="underline" href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer">Mozilla Add-ons</a>.
+        {" "}For Chrome or Edge, load the unpacked development build. Open Gradescope in the same browser profile, sign in, then discover and choose your courses.
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a
           className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-medium"
@@ -112,13 +117,13 @@ export function GradescopeSourceCard(){
         </fieldset>
       )}
 
-      {(gradescope.lastAttemptedAt||gradescope.lastSuccessfulAt)&&(
+      {(gradescope.lastAttemptedAt||lastSuccessfulAt)&&(
         <div className="mt-4 grid gap-1 text-sm text-[var(--muted)]">
           {gradescope.lastAttemptedAt&&(
             <p>Last attempted {new Date(gradescope.lastAttemptedAt).toLocaleString()}</p>
           )}
-          {gradescope.lastSuccessfulAt&&(
-            <p>Last successful {new Date(gradescope.lastSuccessfulAt).toLocaleString()}</p>
+          {lastSuccessfulAt&&(
+            <p>Last successful {new Date(lastSuccessfulAt).toLocaleString()}</p>
           )}
         </div>
       )}

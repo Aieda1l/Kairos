@@ -35,8 +35,8 @@ vi.mock("@/features/ed/ed-provider",()=>({
     courses:state.connected?connectedCourses:emptyCourses,
     phase:"idle",
     message:"",
-    lastAttemptedAt:null,
-    lastSuccessfulAt:null,
+    lastAttemptedAt:state.connected?"2026-10-05T05:00:00.000Z":null,
+    lastSuccessfulAt:state.connected?"2026-10-05T05:00:01.000Z":null,
     lastErrorCode:null,
     testToken,connect,refreshCourses,saveEnabledCourses,syncNow,
   }),
@@ -94,6 +94,7 @@ describe("EdSourceCard",()=>{
     view.rerender(<EdSourceCard/>);
     expect(screen.queryByDisplayValue("fixture-ed-token-never-echo")).not.toBeInTheDocument();
     expect(screen.getByText(/read-only/i)).toBeVisible();
+    expect(screen.getByText(/Ed’s API.*Kairos’s local credential store/)).toBeVisible();
   });
 
   it("manages connected courses without exposing the saved token",async()=>{
@@ -104,6 +105,8 @@ describe("EdSourceCard",()=>{
     expect(screen.getByRole("button",{name:"Refresh courses"})).toBeVisible();
     expect(screen.getByRole("button",{name:"Sync Ed"})).toBeVisible();
     expect(screen.getByRole("button",{name:"Update token"})).toBeVisible();
+    expect(screen.getByText(/Last attempted/i)).toBeVisible();
+    expect(screen.getByText(/Last successful/i)).toBeVisible();
 
     const checkbox=screen.getByRole("checkbox",{name:/CSE 331/i});
     await user.click(checkbox);

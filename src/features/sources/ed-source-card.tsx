@@ -27,10 +27,9 @@ export function EdSourceCard(){
     .map(course=>course.externalCourseId);
 
   const busy=draftBusy||["testing","connecting","refreshing","syncing"].includes(ed.phase);
+  const lastSuccessfulAt=ed.lastSuccessfulAt??ed.connection?.lastSyncCompletedAt;
   const statusConnection:SourceConnection|null=ed.connection?{
     ...ed.connection,
-    lastSyncStartedAt:ed.lastAttemptedAt??ed.connection.lastSyncStartedAt,
-    lastSyncCompletedAt:ed.lastSuccessfulAt??ed.connection.lastSyncCompletedAt,
     lastSyncStatus:ed.lastSuccessfulAt
       ?ed.lastErrorCode&&ed.lastErrorCode!=="PARTIAL_SYNC"?"error":"success"
       :ed.connection.lastSyncStatus,
@@ -76,7 +75,7 @@ export function EdSourceCard(){
     else if(ed.recoveryOperation==='selection')await saveSelection();
     else await ed.syncNow();
   }
-  return <ConnectionCard title="Ed" description="Read visible Ed Lessons through Ed?s API. The connector is read-only, and the API token stays in Kairos?s local credential store." status={<SourceStatus connection={statusConnection}/>}>
+  return <ConnectionCard title="Ed" description="Read visible Ed Lessons through Ed’s API. The connector is read-only, and the API token stays in Kairos’s local credential store." status={<SourceStatus connection={statusConnection}/>}>
 
     <div className="mt-4 grid max-w-xl gap-2">
       <label className="text-sm font-medium" htmlFor="ed-api-token">Ed API token</label>
@@ -131,9 +130,9 @@ export function EdSourceCard(){
       </label>)}
     </fieldset>}
 
-    {(ed.lastAttemptedAt||ed.lastSuccessfulAt)&&<div className="mt-4 grid gap-1 text-sm text-[var(--muted)]">
+    {(ed.lastAttemptedAt||lastSuccessfulAt)&&<div className="mt-4 grid gap-1 text-sm text-[var(--muted)]">
       {ed.lastAttemptedAt&&<p>Last attempted {new Date(ed.lastAttemptedAt).toLocaleString()}</p>}
-      {ed.lastSuccessfulAt&&<p>Last successful {new Date(ed.lastSuccessfulAt).toLocaleString()}</p>}
+      {lastSuccessfulAt&&<p>Last successful {new Date(lastSuccessfulAt).toLocaleString()}</p>}
     </div>}
 
     {ed.message&&!recovery&&<Alert className="mt-4">{ed.message}</Alert>}

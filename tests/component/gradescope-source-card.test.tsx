@@ -30,9 +30,9 @@ vi.mock("@/features/gradescope/gradescope-provider",()=>({
       kind:"gradescope",
       label:"Gradescope",
       enabled:true,
-      lastSyncStartedAt:null,
-      lastSyncCompletedAt:null,
-      lastSyncStatus:"never",
+      lastSyncStartedAt:"2026-10-05T05:00:00.000Z",
+      lastSyncCompletedAt:"2026-10-05T05:00:01.000Z",
+      lastSyncStatus:"success",
       lastErrorCode:null,
     },
     courses,
@@ -78,6 +78,8 @@ describe("GradescopeSourceCard",()=>{
     expect(screen.getByRole("link",{name:/Open Gradescope/i})).toHaveAttribute("href","https://www.gradescope.com/");
     expect(screen.getByText("Kairos Bridge and Gradescope tab detected.")).toBeVisible();
     expect(screen.getByText(/open, signed-in Gradescope tab in this browser/i)).toBeVisible();
+    expect(screen.getByRole("link",{name:"Mozilla Add-ons"})).toBeVisible();
+    expect(screen.getByText(/Chrome or Edge.*unpacked development build/i)).toBeVisible();
     await user.click(screen.getByRole("button",{name:"Discover courses"}));
     expect(discoverCourses).toHaveBeenCalledTimes(1);
 

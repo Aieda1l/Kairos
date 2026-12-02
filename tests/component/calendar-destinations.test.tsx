@@ -148,6 +148,21 @@ describe("Calendar destinations",()=>{
     await waitFor(()=>expect(screen.getByRole("checkbox",{name:"Hide submitted assignments"})).toBeEnabled());
   });
 
+  it("shows partial sync as soon as each provider reports its outcome",async()=>{
+    for(const provider of ["google","microsoft","caldav"] as const){
+      state.connections.push({...connection(provider,provider),lastSyncStatus:"partial"});
+    }
+    state.phaseFor.mockReturnValue("error");
+    state.messageFor.mockReturnValue("Some events could not be synchronized.");
+    render(<CalendarDestinations/>);
+    for(const heading of ["Google Calendar","Outlook / Microsoft 365","Apple iCloud Calendar"]){
+      const section=within(screen.getByRole("region",{name:heading}));
+      expect(section.getByText("Partial sync")).toBeVisible();
+      expect(section.getByText("Some events could not be synchronized.")).toBeVisible();
+    }
+    await waitFor(()=>expect(screen.getByRole("checkbox",{name:"Hide submitted assignments"})).toBeEnabled());
+  });
+
   it("exposes separate actions in each named provider section",async()=>{
     state.connections.push(connection("google","google-1"),connection("microsoft","microsoft-1"),connection("caldav","caldav-1"));
     render(<CalendarDestinations/>);

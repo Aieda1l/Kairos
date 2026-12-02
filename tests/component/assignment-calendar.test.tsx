@@ -159,6 +159,7 @@ it("filters the agenda by day and restores all dates",async()=>{
   const longTitle="A complete assignment title that stays readable in the narrow month agenda";
   render(<AssignmentCalendar assignments={[{...items[0],title:longTitle}]} timeZone="America/Los_Angeles" initialMonth={new Date("2026-10-01T12:00:00Z")}/>);
   expect(screen.getByRole("button",{name:longTitle})).toHaveTextContent(longTitle);
+  expect(screen.getByRole("button",{name:"October 4, 2026, 1 assignment"})).toHaveTextContent("1");
   await user.click(screen.getByRole("button",{name:"October 1, 2026"}));
   expect(screen.getByText("No deadlines on this date.")).toBeInTheDocument();
   await user.click(screen.getByRole("button",{name:"All dates"}));
