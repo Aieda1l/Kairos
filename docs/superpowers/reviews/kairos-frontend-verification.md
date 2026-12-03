@@ -56,10 +56,16 @@ The original production dependency gate was cleared by the runtime patch, verifi
 
 The signed-out Luminous Glass build is live at [preview.mykairos.me](https://preview.mykairos.me/). The standalone Cloudflare Worker is `kairos-preview`, version `0435c8a7-5f3e-4157-9d92-e1ded93ef2c5`, built from `2f7393d`.
 
-The effective deployed `DB` binding matches `kairos-preview` and is distinct from production. The preview database was empty of account and provider data, and all eight migrations were verified after applying the six that were pending. The Worker has a dedicated preview hostname, two preview-only keys, and no provider OAuth or Turnstile bindings.
+The effective deployed `DB` binding matches `kairos-preview` and is distinct from production. The preview database was empty of account and provider data, and all eight migrations were verified after applying the six that were pending. The initial deployment used a dedicated preview hostname and two preview-only keys. Provider OAuth and Turnstile were unconfigured at that point.
 
 Hosted checks returned HTTP 200 for the landing, legal and support pages, sign-in, health, and the Geist font. Calendar redirected to sign-in on the preview host. Guest access returned the themed 404. Chromium showed the landing at 375px and 1440px without horizontal overflow and confirmed both sign-in buttons were disabled. Public DNS and the browser's default resolver were verified.
 
 The [hosted preview receipt](../../../artifacts/frontend-redesign/hosted-preview/receipt.json) and [mobile capture](../../../artifacts/frontend-redesign/hosted-preview/landing-375.png) record the deployed build. Live identity testing requires preview provider registrations and approved test accounts. Hosted calendar OAuth currently requires the production origin in [the callback origin check](../../../src/lib/calendar/local-oauth-origin.ts).
 
 Verification ran on native Windows. The Kairos Docker verifier and Ubuntu WSL distro remained stopped.
+
+### Hosted preview verification widget
+
+The preview initially displayed the verification-unavailable state because Turnstile was unconfigured. It now uses a managed widget restricted to `preview.mykairos.me` and shows the widget on load in verification preview mode. Google and Microsoft sign-in remain disabled pending preview OAuth configuration. Standard sign-in retains the interaction-only widget setting.
+
+The preview runs `3f41c6a` on Worker version `36e49264-d260-41a4-8c39-efad8c3097fc`. The touched auth suites passed 12 tests, and typecheck, the Workers build and the production safety check passed. Hosted Chromium verified a visible Turnstile frame at 375px and 1440px and confirmed that both provider buttons stayed disabled. [Hosted widget receipt](../../../artifacts/frontend-redesign/hosted-preview/turnstile-receipt.json) · [Mobile screenshot](../../../artifacts/frontend-redesign/hosted-preview/turnstile-375.png)
