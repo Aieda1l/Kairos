@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type {Metadata} from "next";
 import {PUBLIC_CONTACTS} from "@/lib/public-contacts";
-import {FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {CHROME_WEB_STORE_LISTING_URL,FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
 import {PublicDocument} from "@/components/public-document";
 
 export const metadata:Metadata={
@@ -20,7 +20,7 @@ export default function TermsPage(){
         <p>Guest credentials are memory-only unless you explicitly remember them as plaintext in the browser profile. Canvas and Ed reads use transient server processing; extension reads require supported signed-in provider tabs. Clear guest data does not delete account data, provider records, exported backups or admission metadata, and does not revoke provider access. Details and storage limits are described in <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>.</p>
         <p>Kairos combines coursework in a personal dashboard. Follow your institution&apos;s and providers&apos; rules when connecting accounts. Do not use it to access another person&apos;s data, bypass access controls, or disrupt the service.</p>
         <p>Kairos is provided during active development and may change, become unavailable, or require reconnection as the service evolves.</p>
-        <p>Public beta launch remains pending. Kairos Bridge is <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">published on Mozilla Add-ons</a> for Firefox desktop 140+. A working integration does not establish availability to every account. Managed Google or Microsoft accounts may be restricted by their administrators.</p>
+        <p>Public beta launch remains pending. Kairos Bridge is available from the <a href={CHROME_WEB_STORE_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">Chrome Web Store</a> for desktop Chrome 120+ and from <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">Mozilla Add-ons</a> for desktop Firefox 140+. A working integration does not establish availability to every account. Managed Google or Microsoft accounts may be restricted by their administrators.</p>
         <p>Check official course pages for deadlines, grades and submission requirements. Imports can be delayed or incomplete, and sources may disagree. Kairos cannot guarantee that a sync, displayed deadline, status or calendar copy is correct or current; you remain responsible for your coursework and submissions.</p>
         <p>Calendar connections are optional and separate from sign-in. They create or update deadline copies, and may delete generated events as assignments or settings change. Disconnecting or deleting your Kairos account leaves remote events and provider consent in place; follow the removal and revocation steps in <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>.</p>
         <p>Kairos is an independent student project and is not affiliated with or endorsed by the University of Washington.</p>

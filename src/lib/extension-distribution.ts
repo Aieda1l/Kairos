@@ -1,4 +1,5 @@
 export const FIREFOX_ADDON_LISTING_URL="https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/";
+export const CHROME_WEB_STORE_LISTING_URL="https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege";
 
 export type FirefoxDistribution = {
   state:"pending"|"available";

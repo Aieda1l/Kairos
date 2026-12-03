@@ -29,9 +29,9 @@ test('optional setup keeps private input in memory, defers, resumes and finishes
     const body=request.postDataJSON();return body?.command?.type==='visit'&&body.command.step==='firefox';
   });
   await page.getByRole('button',{name:'Continue',exact:true}).click();expect((await progress).ok()).toBe(true);
-  await expect(page.getByRole('heading',{name:'Firefox',exact:true})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Set up: Firefox'})).toBeFocused();
-  await expect(page.getByText('2. Firefox',{exact:true})).toHaveAttribute('aria-current','step');
+  await expect(page.getByRole('heading',{name:'Browser extension',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up: Browser extension'})).toBeFocused();
+  await expect(page.getByText('2. Browser extension',{exact:true})).toHaveAttribute('aria-current','step');
   await expect(page.getByRole('link',{name:'Install from Mozilla Add-ons'})).toHaveAttribute('href','https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/');
   await page.getByRole('button',{name:'Check extension'}).click();await expect(page.getByText(/not detected.*continue/)).toBeVisible();
   },{timeout:phaseTimeout});

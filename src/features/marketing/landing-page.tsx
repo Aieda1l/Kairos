@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PublicFooter } from "@/components/public-footer";
-import { FIREFOX_ADDON_LISTING_URL } from "@/lib/extension-distribution";
+import { CHROME_WEB_STORE_LISTING_URL, FIREFOX_ADDON_LISTING_URL } from "@/lib/extension-distribution";
 import { DashboardPreview } from "./dashboard-preview";
 import "./landing.css";
 
@@ -63,8 +63,8 @@ export function LandingPage({ guestEnabled }: LandingProps) {
             <div className="landing-details">
               <div>
                 <h3>Bring coursework into Kairos</h3>
-                <p>Your assignment dashboard shows coursework from Canvas, Gradescope, and Ed. Source access depends on your own courses and accounts. The Firefox Canvas connector currently supports canvas.uw.edu.</p>
-                <p>Kairos Bridge is <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer">available from Mozilla Add-ons</a> for Firefox desktop 140+. A Chromium development build supports Canvas and Gradescope.</p>
+                <p>Your assignment dashboard shows coursework from Canvas, Gradescope, and Ed. Source access depends on your own courses and accounts. The Canvas connector currently supports canvas.uw.edu.</p>
+                <p>For Canvas submission status and Gradescope sync, install Kairos Bridge from the <a href={CHROME_WEB_STORE_LISTING_URL} target="_blank" rel="noreferrer">Chrome Web Store</a> for desktop Chrome 120+ or from <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer">Mozilla Add-ons</a> for desktop Firefox 140+.</p>
               </div>
               <div>
                 <h3>Send deadline copies to your calendar</h3>

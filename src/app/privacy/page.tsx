@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type {Metadata} from "next";
 import {PUBLIC_CONTACTS} from "@/lib/public-contacts";
-import {FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {CHROME_WEB_STORE_LISTING_URL,FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
 import {PublicDocument} from "@/components/public-document";
 
 export const metadata:Metadata={
@@ -47,7 +47,7 @@ export default function PrivacyPage(){
         </section>
         <section className="space-y-3" aria-labelledby="privacy-chromium">
           <h2 id="privacy-chromium" className="text-xl font-semibold text-[var(--foreground)]">Chromium bridge for Canvas and Gradescope</h2>
-          <p>In Chrome and other supported Chromium browsers, Kairos Bridge detects open UW Canvas and Gradescope tabs. It makes read-only requests from the signed-in tabs while Kairos is open. The store build has site access to canvas.uw.edu, www.gradescope.com, and mykairos.me.</p>
+          <p>In Chrome and other supported Chromium browsers, Kairos Bridge detects open UW Canvas and Gradescope tabs. It makes read-only requests from the signed-in tabs while Kairos is open. The build from the <a href={CHROME_WEB_STORE_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">Chrome Web Store</a> has site access to canvas.uw.edu, www.gradescope.com, and mykairos.me.</p>
           <p>The bridge returns tab presence, course and assignment identifiers, normalized submission states, timestamps, late or missing flags, and read-error categories. Gradescope results also include course names and terms, assignment titles and dates, and published grades. Hosted mode saves results to your Kairos account. Guest mode saves results in your browser. The bridge sends no provider passwords, session cookies, authorization headers, or raw authenticated pages to Kairos. It requests no browser history or cookie API access and has no separate advertising or analytics transmission path.</p>
         </section>
         <section className="space-y-3" aria-labelledby="privacy-calendars">

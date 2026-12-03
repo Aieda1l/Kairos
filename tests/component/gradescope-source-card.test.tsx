@@ -79,7 +79,7 @@ describe("GradescopeSourceCard",()=>{
     expect(screen.getByText("Kairos Bridge and Gradescope tab detected.")).toBeVisible();
     expect(screen.getByText(/open, signed-in Gradescope tab in this browser/i)).toBeVisible();
     expect(screen.getByRole("link",{name:"Mozilla Add-ons"})).toBeVisible();
-    expect(screen.getByText(/Chrome or Edge.*unpacked development build/i)).toBeVisible();
+    expect(screen.getByRole("link",{name:"Chrome Web Store"})).toHaveAttribute("href","https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege");
     await user.click(screen.getByRole("button",{name:"Discover courses"}));
     expect(discoverCourses).toHaveBeenCalledTimes(1);
 

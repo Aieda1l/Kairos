@@ -50,7 +50,7 @@ it('orders optional steps, accepts IANA zones, skips every integration and finis
   await userEvent.setup().clear(screen.getByLabelText('Display timezone'));
   await userEvent.setup().type(screen.getByLabelText('Display timezone'),'Asia/Kathmandu');
   await click('Continue');
-  for(const title of ['Firefox','Canvas','Submission status','Gradescope','Ed','Calendar destinations']){
+  for(const title of ['Browser extension','Canvas','Submission status','Gradescope','Ed','Calendar destinations']){
     expect(screen.getByRole('heading',{name:title})).toBeVisible();await click('Skip');
   }
   await click('Finish setup');
@@ -66,10 +66,10 @@ it('keeps fresh visible credentials in memory across Back without writing storag
   expect(document.documentElement.outerHTML).not.toContain('memory-secret');
   expect(localStorage.length).toBe(0);expect(sessionStorage.length).toBe(0);
 });
-it('keeps Firefox optional without a configured listing, checks presence and never blocks Canvas or Ed',async()=>{
+it('shows the Chrome listing when Firefox distribution is unavailable and keeps extension setup optional',async()=>{
   mount({...state,currentStep:'firefox'});
-  expect(screen.getByText(/Firefox setup is optional/i)).toBeVisible();
-  expect(screen.queryByRole('link',{name:/Install/})).toBeNull();
+  expect(screen.getByRole('link',{name:'Install from the Chrome Web Store'})).toHaveAttribute('href','https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege');
+  expect(screen.queryByRole('link',{name:'Install from Mozilla Add-ons'})).toBeNull();
   await click('Check extension');expect(await screen.findByText(/Kairos Bridge not detected/i)).toBeVisible();
   await click('Continue');expect(screen.getByRole('heading',{name:'Canvas'})).toBeVisible();expect(screen.getByRole('button',{name:'Skip'})).toBeEnabled();
 });
@@ -223,6 +223,6 @@ it('focuses the current step heading and identifies progress after advancing',as
   expect(screen.getByRole('heading',{name:'Set up: Timezone'})).toHaveFocus();
   expect(screen.getByText('1. Timezone')).toHaveAttribute('aria-current','step');
   await click('Continue');
-  expect(screen.getByRole('heading',{name:'Set up: Firefox'})).toHaveFocus();
-  expect(screen.getByText('2. Firefox')).toHaveAttribute('aria-current','step');
+  expect(screen.getByRole('heading',{name:'Set up: Browser extension'})).toHaveFocus();
+  expect(screen.getByText('2. Browser extension')).toHaveAttribute('aria-current','step');
 });

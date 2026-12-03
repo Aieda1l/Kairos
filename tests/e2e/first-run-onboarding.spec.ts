@@ -30,6 +30,9 @@ test('new-user direct dashboard entry redirects to optional setup',async({page,c
   await expect(install).toHaveAttribute('href','https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/');
   await expect(install).toHaveAttribute('target','_blank');
   await expect(install).toHaveAttribute('rel','noreferrer');
+  const chromeInstall=page.getByRole('link',{name:'Install from the Chrome Web Store'});
+  await expect(chromeInstall).toHaveAttribute('href','https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege');
+  await expect(chromeInstall).toBeVisible();
   await expect(page.getByText(/awaiting review/)).toHaveCount(0);
 });
 

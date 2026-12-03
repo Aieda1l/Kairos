@@ -2,7 +2,7 @@
 import {ConnectionCard} from "@/components/ui/connection-card";
 import {RecoveryPrompts} from '@/features/recovery/recovery-prompts';
 import {getRecoveryNotice} from '@/lib/recovery/presentation';
-import {FIREFOX_ADDON_LISTING_URL} from '@/lib/extension-distribution';
+import {CHROME_WEB_STORE_LISTING_URL,FIREFOX_ADDON_LISTING_URL} from '@/lib/extension-distribution';
 
 
 import { useState } from "react";
@@ -55,8 +55,8 @@ export function GradescopeSourceCard(){
     <ConnectionCard title="Gradescope" description="Read assignment dates, submission state, and published grades from an open, signed-in Gradescope tab in this browser. Kairos never asks for your Gradescope password." status={<SourceStatus connection={statusConnection}/>}>
 
       <p className="text-sm text-[var(--muted)]">
-        Install Kairos Bridge for desktop Firefox from <a className="underline" href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer">Mozilla Add-ons</a>.
-        {" "}For Chrome or Edge, load the unpacked development build. Open Gradescope in the same browser profile, sign in, then discover and choose your courses.
+        Install Kairos Bridge from the <a className="underline" href={CHROME_WEB_STORE_LISTING_URL} target="_blank" rel="noreferrer">Chrome Web Store</a> or from <a className="underline" href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer">Mozilla Add-ons</a>.
+        {" "}Open Gradescope in the same browser profile, sign in, then discover and choose your courses.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a

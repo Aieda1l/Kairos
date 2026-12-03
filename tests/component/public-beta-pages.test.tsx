@@ -27,6 +27,7 @@ it("public_pages_explain_UW_first_open_identity_optional_calendar",async()=>{
     expect(link).toHaveAttribute("href","/sign-in?returnTo=/upcoming");
   }
   expect(screen.getByRole("link",{name:/Mozilla Add-ons/i})).toHaveAttribute("href","https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/");
+  expect(screen.getByRole("link",{name:"Chrome Web Store"})).toHaveAttribute("href","https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege");
   const navigation=screen.getByRole("navigation",{name:"Legal and contact"});
   for(const [label,path] of [["Privacy","/privacy"],["Terms","/terms"],["Support","/support"],["Security","/security"]]){
     expect(within(navigation).getByRole("link",{name:label})).toHaveAttribute("href",path);
@@ -54,6 +55,7 @@ it("policy_explains_extension_data_and_deletion_limits",()=>{
   expect(bridge.textContent).toMatch(/published.*0\.4\.0/i);
   expect(within(bridge).getByRole("link",{name:"published on Mozilla Add-ons"})).toHaveAttribute("href","https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/");
   const chromium=screen.getByRole("region",{name:"Chromium bridge for Canvas and Gradescope"});
+  expect(within(chromium).getByRole("link",{name:"Chrome Web Store"})).toHaveAttribute("href","https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege");
   expect(chromium.textContent).toMatch(/canvas\.uw\.edu, www\.gradescope\.com, and mykairos\.me/);
   expect(chromium.textContent).toMatch(/tab presence.*normalized submission states.*Gradescope results.*published grades/);
   expect(chromium.textContent).toMatch(/Hosted mode saves results to your Kairos account.*Guest mode saves results in your browser/);
