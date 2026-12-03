@@ -1,8 +1,12 @@
+import type {Metadata} from "next";
 import {AssignmentExplorer} from "@/features/assignments/assignment-explorer";
+import {ConnectedSourceSyncControls} from "@/features/sync/connected-source-sync-controls";
 import {D1AssignmentRepository} from "@/lib/db/d1/repositories/assignments";
 import {D1SourceConnectionRepository} from "@/lib/db/d1/repositories/source-connections";
 import {D1SettingsRepository} from "@/lib/db/d1/repositories/settings";
 import {getSourceRuntimeContext} from "@/lib/platform/source-runtime";
+
+export const metadata:Metadata={title:"Upcoming — Kairos Account"};
 
 export default async function UpcomingPage(){
   const {db,scope}=await getSourceRuntimeContext();
@@ -12,15 +16,13 @@ export default async function UpcomingPage(){
     new D1SettingsRepository(db,scope).getTimeZone(),
   ]);
 
-  return <div>
-    <header className="mb-6">
-      <p className="text-sm text-[var(--muted)]">What needs attention next</p>
-      <h1 className="text-2xl font-semibold tracking-tight">Upcoming</h1>
-    </header>
+  return <div className="space-y-6">
+    <ConnectedSourceSyncControls canvasConnected={Boolean(connection?.enabled)} heading={{title:"Upcoming",description:`Times shown in ${timeZone}`}}/>
     <AssignmentExplorer
       assignments={assignments}
       timeZone={timeZone}
       canvasConnected={Boolean(connection?.enabled)}
+      syncControls={null}
     />
   </div>;
 }

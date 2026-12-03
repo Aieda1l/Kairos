@@ -27,9 +27,10 @@ export function AssignmentDetailDialog({
   onClose:()=>void;
 }){
   const status=assignment.submissionStatus;
+  const grade=assignment.gradeDisplay ?? (assignment.gradeScore!==null ? `${assignment.gradeScore}${assignment.gradeMax!==null ? ` / ${assignment.gradeMax}` : ""}` : null);
   return (
     <Dialog open={open} onClose={onClose} title={assignment.title}>
-      <dl className="grid gap-3 text-sm">
+      <dl className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm sm:grid-cols-2">
         <div><dt className="text-[var(--muted)]">Course</dt><dd>{assignment.courseName}</dd></div>
         {assignment.releaseAt&&(
           <div><dt className="text-[var(--muted)]">Released</dt><dd>{formatTimestamp(assignment.releaseAt,timeZone)}</dd></div>
@@ -43,8 +44,8 @@ export function AssignmentDetailDialog({
           <div><dt className="text-[var(--muted)]">Source status</dt><dd>{assignment.sourceStatusText}</dd></div>
         )}
         <div><dt className="text-[var(--muted)]">{assignment.source==="ed"?"Progress":"Submission status"}</dt><dd className="mt-1"><AssignmentStatusBadge assignment={assignment}/></dd></div>
-        {assignment.gradeDisplay&&(
-          <div><dt className="text-[var(--muted)]">Grade</dt><dd>{assignment.gradeDisplay}</dd></div>
+        {grade!==null&&(
+          <div><dt className="text-[var(--muted)]">Grade</dt><dd>{grade}</dd></div>
         )}
         {status?.submittedAt&&(
           <div><dt className="text-[var(--muted)]">Submitted at</dt><dd>{formatTimestamp(status.submittedAt,timeZone)}</dd></div>
@@ -55,7 +56,7 @@ export function AssignmentDetailDialog({
       </dl>
       {assignment.sourceUrl&&(
         <a
-          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-white"
+          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 font-medium text-[var(--accent-foreground)]"
           href={assignment.sourceUrl}
           target="_blank"
           rel="noreferrer"

@@ -129,3 +129,13 @@ it("preserves explicit selections and submits exact external course IDs, with se
   await userEvent.click(within(card).getByRole("button",{name:"Confirm disconnect Ed"}));
   expect(mocks.coordinator.disconnect).toHaveBeenCalledWith("ed-local");
 });
+
+it("starts with memory off and keeps forget separate from disconnect with cancel focus",async()=>{
+  const snapshot=guestSnapshot();snapshot.connections=[{id:"ed-local",kind:"ed",enabled:true,generation:1,createdAt:"",updatedAt:""}];
+  mount(snapshot);const disconnect=await screen.findByRole("button",{name:"Disconnect Ed"});
+  expect(screen.getByLabelText("Remember Ed credential on this device")).not.toBeChecked();
+  await userEvent.click(screen.getByRole("button",{name:"Forget Ed credential"}));
+  expect(mocks.coordinator.forgetCredential).toHaveBeenCalledWith("ed-local");expect(mocks.coordinator.disconnect).not.toHaveBeenCalled();
+  await userEvent.click(disconnect);await userEvent.click(screen.getByRole("button",{name:"Cancel disconnect"}));
+  expect(disconnect).toHaveFocus();expect(mocks.coordinator.disconnect).not.toHaveBeenCalled();
+});

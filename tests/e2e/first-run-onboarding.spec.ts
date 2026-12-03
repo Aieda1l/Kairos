@@ -5,7 +5,7 @@ test('established empty account stays on the dashboard',async({page,context})=>{
   await prepareFixtureUser(context);
   await page.goto('/sources');await waitForAppHydration(page);
   for(const name of ['Canvas','Gradescope','Ed']){
-    const card=page.locator('section').filter({has:page.getByRole('heading',{name,exact:true})});
+    const card=page.getByRole('region',{name,exact:true});
     await expect(card.getByText('Not connected',{exact:true})).toBeVisible();
   }
   await page.goto('/assignments');await waitForAppHydration(page);
@@ -22,7 +22,7 @@ test('new-user direct dashboard entry redirects to optional setup',async({page,c
   await prepareFixtureUser(context,browserName==='firefox'?'bob':'alice','new');
   await page.goto('/calendar');await waitForAppHydration(page);
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByRole('heading',{name:'Welcome to Kairos'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up: Timezone'})).toBeVisible();
   expect(await (await context.request.get('/api/settings/submission-status')).json()).toEqual({enabled:false});
   await page.getByRole('button',{name:'Continue',exact:true}).click();
   const install=page.getByRole('link',{name:'Install from Mozilla Add-ons'});
@@ -30,6 +30,9 @@ test('new-user direct dashboard entry redirects to optional setup',async({page,c
   await expect(install).toHaveAttribute('href','https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/');
   await expect(install).toHaveAttribute('target','_blank');
   await expect(install).toHaveAttribute('rel','noreferrer');
+  const chromeInstall=page.getByRole('link',{name:'Install from the Chrome Web Store'});
+  await expect(chromeInstall).toHaveAttribute('href','https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege');
+  await expect(chromeInstall).toBeVisible();
   await expect(page.getByText(/awaiting review/)).toHaveCount(0);
 });
 
@@ -74,7 +77,7 @@ test('failed Canvas replacement retains the connected feed and accepted assignme
   await page.goto('/upcoming');await waitForAppHydration(page);
   await expect(page.getByText('Fixture Homework').first()).toBeVisible();
   await page.goto('/sources');await waitForAppHydration(page);
-  const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Canvas',exact:true})});
+  const card=page.getByRole('region',{name:'Canvas',exact:true});
   await card.getByLabel('Canvas calendar feed URL').fill('https://canvas.uw.edu/feeds/calendars/synthetic-invalid.ics?token=synthetic-replacement');
   const failed=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/sources/canvas/connect'&&response.request().method()==='POST');
   await card.getByRole('button',{name:'Connect Canvas',exact:true}).click();

@@ -1,2 +1,8 @@
-"use client";import {useEffect,useRef,type ReactNode} from "react";import {Button} from "./button";
-export function Dialog({open,onClose,title,children}:{open:boolean;onClose:()=>void;title:string;children:ReactNode}){const closeRef=useRef<HTMLButtonElement>(null);useEffect(()=>{if(!open)return;closeRef.current?.focus();const handler=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[open,onClose]);if(!open)return null;return <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4" onMouseDown={(e)=>{if(e.currentTarget===e.target)onClose();}}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"><div className="mb-4 flex items-start justify-between gap-3"><h2 id="dialog-title" className="text-lg font-semibold">{title}</h2><Button ref={closeRef} variant="ghost" size="sm" onClick={onClose} aria-label="Close dialog">Close</Button></div>{children}</section></div>;}
+"use client";
+import {useId,type ReactNode} from "react";
+import {Button} from "./button";
+import {Modal} from "./modal";
+export function Dialog({open,onClose,title,children}:{open:boolean;onClose:()=>void;title:string;children:ReactNode}){
+  const titleId=useId();
+  return <Modal open={open} onClose={onClose} labelledBy={titleId} variant="dialog"><div className="mb-4 flex items-start justify-between gap-3"><h2 id={titleId} className="text-lg font-semibold">{title}</h2><Button variant="ghost" size="sm" onClick={onClose} aria-label="Close dialog">Close</Button></div>{children}</Modal>;
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { Assignment } from "@/lib/assignments/types";
 import { AssignmentFilterBar, type FilterState } from "./assignment-filter-bar";
 import { SourceBadge } from "./source-badge";
@@ -9,8 +9,12 @@ import { formatDueDate } from "@/lib/dates/format";
 import { Table, Th, Td } from "@/components/ui/table";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { AssignmentRowContent } from "./assignment-row-content";
 
 export function AssignmentTable({assignments,timeZone,filters:controlledFilters,onFiltersChange,sort:controlledSort,onSortChange}:{assignments:Assignment[];timeZone:string;filters?:FilterState;onFiltersChange?:(value:FilterState)=>void;sort?:"due"|"status";onSortChange?:(value:"due"|"status")=>void}){
+  const compactRowsId=useId();
   const [localFilters,setLocalFilters]=useState<FilterState>({course:"",source:"",search:""});
   const [localSort,setLocalSort]=useState<"due"|"status">("due");
   const filters=controlledFilters??localFilters;
@@ -41,7 +45,7 @@ export function AssignmentTable({assignments,timeZone,filters:controlledFilters,
     }),[assignments,filters,sort]);
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4">
       <AssignmentFilterBar courses={courses} value={filters} onChange={setFilters}/>
       <div className="flex items-end gap-2">
         <div>
@@ -53,7 +57,8 @@ export function AssignmentTable({assignments,timeZone,filters:controlledFilters,
         </div>
         <span className="pb-3 text-sm text-[var(--muted)]">{visible.length} assignment{visible.length===1?"":"s"}</span>
       </div>
-      <div className="hidden overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] sm:block">
+      {visible.length===0 ? <EmptyState title={assignments.length ? "No matching assignments" : "No assignments yet"} description={assignments.length ? "Try a different search or clear your filters." : "Imported assignments will appear here."} action={assignments.length ? <Button variant="secondary" onClick={()=>setFilters({course:"",source:"",search:""})}>Clear filters</Button> : undefined}/> : <>
+      <div className="hidden overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] @[52rem]:block">
         <Table>
           <thead><tr><Th>Assignment</Th><Th>Course</Th><Th>Due</Th><Th>Source</Th><Th>Status</Th><Th>Grade</Th></tr></thead>
           <tbody>
@@ -68,27 +73,29 @@ export function AssignmentTable({assignments,timeZone,filters:controlledFilters,
                 <Td>{formatDueDate(a.dueAt,timeZone)}</Td>
                 <Td><SourceBadge source={a.source}/></Td>
                 <Td><AssignmentStatusBadge assignment={a}/></Td>
-                <Td>{a.gradeDisplay??"—"}</Td>
+                <Td>{a.gradeDisplay ?? (a.gradeScore!==null ? `${a.gradeScore}${a.gradeMax!==null ? ` / ${a.gradeMax}` : ""}` : "\u2014")}</Td>
               </tr>
             ))}
           </tbody>
         </Table>
       </div>
-      <div className="grid gap-2 sm:hidden">
-        {visible.map(a=>(
-          <button
+      <div className="grid gap-2 @[52rem]:hidden">
+        {visible.map((a,index)=>{
+          const metadataId=`${compactRowsId}-${index}`;
+          const metadataIds={course:`${metadataId}-course`,due:`${metadataId}-due`,sourceAndStatus:`${metadataId}-source-status`};
+          return <button
             key={a.id}
             type="button"
             aria-label={`View ${a.title} details`}
+            aria-describedby={`${metadataIds.course} ${metadataIds.due} ${metadataIds.sourceAndStatus}`}
             onClick={()=>setSelectedId(a.id)}
             className="min-h-11 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left"
           >
-            <strong>{a.title}</strong>
-            <span className="mt-1 block text-sm text-[var(--muted)]">{a.courseName} · {formatDueDate(a.dueAt,timeZone)}</span>
-            {a.gradeDisplay&&<span className="mt-1 block text-sm">Grade {a.gradeDisplay}</span>}
+            <AssignmentRowContent assignment={a} timeZone={timeZone} metadataIds={metadataIds}/>
           </button>
-        ))}
+        })}
       </div>
+      </>}
       {selected&&<AssignmentDetailDialog assignment={selected} timeZone={timeZone} open onClose={()=>setSelectedId(null)}/>}
     </div>
   );

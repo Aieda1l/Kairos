@@ -12,6 +12,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="sm"
+      className="min-w-11"
       aria-label="Toggle theme"
       onClick={() => setTheme(dark ? "light" : "dark")}
     >

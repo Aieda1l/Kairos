@@ -29,8 +29,8 @@ it("renders submission status and sorts the status column by the nested Canvas s
   const user=userEvent.setup();
   render(<AssignmentTable assignments={items} timeZone="America/Los_Angeles"/>);
   for(const name of ["Assignment","Course","Due","Source","Status"]) expect(screen.getByRole("columnheader",{name})).toBeInTheDocument();
-  expect(screen.getByText("Submitted")).toBeInTheDocument();
-  expect(screen.getByText("Graded")).toBeInTheDocument();
+  expect(within(screen.getByRole("table")).getByText("Submitted")).toBeInTheDocument();
+  expect(within(screen.getByRole("table")).getByText("Graded")).toBeInTheDocument();
 
   await user.selectOptions(screen.getByLabelText("Sort by"),"status");
   const rows=within(screen.getByRole("table")).getAllByRole("row").slice(1);
@@ -50,4 +50,20 @@ it("updates an open detail from current data and closes it when its assignment d
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   view.rerender(<AssignmentTable assignments={items} timeZone="UTC"/>);
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("shows complete compact row content and clears filters when no assignments match",async()=>{
+  const user=userEvent.setup();
+  const graded={...items[0],gradeDisplay:"93.5 / 100"};
+  render(<AssignmentTable assignments={[graded,items[1]]} timeZone="UTC"/>);
+  const rows=screen.getAllByRole("button",{name:"View Later details"});
+  expect(rows[1]).toHaveAccessibleDescription(/^MATH Sat, Oct 10 · 7:00 AM Canvas Graded\b/);
+  expect(rows[1]).toHaveTextContent("Canvas");
+  expect(rows[1]).toHaveTextContent("Graded");
+  expect(rows[1]).toHaveTextContent("93.5 / 100");
+  await user.type(screen.getByLabelText("Search"),"no matching assignment");
+  expect(screen.getByText("No matching assignments")).toBeInTheDocument();
+  await user.click(screen.getByRole("button",{name:"Clear filters"}));
+  expect(screen.getByLabelText("Search")).toHaveValue("");
+  expect(screen.getAllByText("Later")).toHaveLength(2);
 });

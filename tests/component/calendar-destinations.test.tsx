@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {act,render,screen,waitFor} from "@testing-library/react";
+import {act,render,screen,waitFor,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {beforeEach,describe,expect,it,vi} from "vitest";
 import type {CalendarConnection} from "@/lib/calendar/types";
@@ -135,6 +135,44 @@ describe("Calendar destinations",()=>{
     expect(state.connectIcloud).toHaveBeenCalledWith("student@example.com","fixture-app-password-never-echo");
     expect(secret.value).toBe("");
     expect(document.body.textContent).not.toContain("fixture-app-password-never-echo");
+  });
+
+  it("keeps the last success visible beside a failed synchronization",async()=>{
+    state.connections.push({...connection("google","google-1"),lastSyncStatus:"error"});
+    state.messageFor.mockReturnValue("Google Calendar could not be synchronized.");
+    render(<CalendarDestinations/>);
+    const section=screen.getByRole("region",{name:"Google Calendar"});
+    expect(within(section).getByText("Sync failed")).toBeVisible();
+    expect(within(section).getByText(/Last successful/)).toBeVisible();
+    expect(within(section).getByText(/could not be synchronized/)).toBeVisible();
+    await waitFor(()=>expect(screen.getByRole("checkbox",{name:"Hide submitted assignments"})).toBeEnabled());
+  });
+
+  it("shows partial sync as soon as each provider reports its outcome",async()=>{
+    for(const provider of ["google","microsoft","caldav"] as const){
+      state.connections.push({...connection(provider,provider),lastSyncStatus:"partial"});
+    }
+    state.phaseFor.mockReturnValue("error");
+    state.messageFor.mockReturnValue("Some events could not be synchronized.");
+    render(<CalendarDestinations/>);
+    for(const heading of ["Google Calendar","Outlook / Microsoft 365","Apple iCloud Calendar"]){
+      const section=within(screen.getByRole("region",{name:heading}));
+      expect(section.getByText("Partial sync")).toBeVisible();
+      expect(section.getByText("Some events could not be synchronized.")).toBeVisible();
+    }
+    await waitFor(()=>expect(screen.getByRole("checkbox",{name:"Hide submitted assignments"})).toBeEnabled());
+  });
+
+  it("exposes separate actions in each named provider section",async()=>{
+    state.connections.push(connection("google","google-1"),connection("microsoft","microsoft-1"),connection("caldav","caldav-1"));
+    render(<CalendarDestinations/>);
+    for(const [heading,provider] of [["Google Calendar","Google Calendar"],["Outlook / Microsoft 365","Microsoft Calendar"],["Apple iCloud Calendar","Apple iCloud Calendar"]]){
+      const section=screen.getByRole("region",{name:heading});
+      expect(within(section).getByRole("button",{name:`Remove generated ${provider} events`})).toBeVisible();
+      expect(within(section).getByRole("button",{name:`Disconnect ${provider}`})).toBeVisible();
+    }
+    expect(document.getElementById("calendar-destinations")).toBeInTheDocument();
+    await waitFor(()=>expect(screen.getByRole("checkbox",{name:"Hide submitted assignments"})).toBeEnabled());
   });
 
   it("shows connected health and keeps removal separate from disconnect",async()=>{

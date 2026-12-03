@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {render,screen} from "@testing-library/react";
+import {render,screen,within} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
 import {GuestProvider} from "@/features/guest/guest-provider";
 import {GuestShell} from "@/features/guest/guest-shell";
@@ -46,7 +46,7 @@ it("guest views do not enter account runtime or hosted controls for empty and po
   const fake=guestStoreFake();
   const view=render(<GuestProvider storeFactory={async()=>fake.store}><GuestSourcesProvider siteKey="public-site"><GuestShell><GuestViews view="upcoming"/></GuestShell></GuestSourcesProvider></GuestProvider>);
   await screen.findByText("No assignments yet");
-  expect(screen.getByText("Saved in this browser")).toBeVisible();
+  expect(within(screen.getByRole("complementary")).getByText("Saved in this browser")).toBeVisible();
   for(const path of ["upcoming","calendar","assignments","sources","settings"])expect(screen.getByRole("link",{name:new RegExp(`^${path}$`,"i")})).toHaveAttribute("href",`/guest/${path}`);
   expect(screen.getByRole("link",{name:"Connect a source"})).toHaveAttribute("href","/guest/sources");
   expect(screen.queryByRole("button",{name:/sign out|sync all/i})).not.toBeInTheDocument();

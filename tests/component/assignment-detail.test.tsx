@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {render,screen} from "@testing-library/react";
+import {render,screen,waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {expect,it} from "vitest";
 import {AssignmentRow} from "@/features/assignments/assignment-row";
@@ -21,4 +21,25 @@ it("opens assignment details with normalized Canvas submission status",async()=>
   expect(screen.getByRole("link",{name:"Open in Canvas"})).toHaveAttribute("href","https://example.com");
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("focuses the current view when the open assignment row is removed", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <main tabIndex={-1}><AssignmentRow assignment={item} timeZone="America/Los_Angeles"/></main>,
+  );
+  await user.click(screen.getByRole("button", { name: "View Homework 3 details" }));
+  expect(screen.getByRole("button", { name: "Close dialog" })).toHaveFocus();
+
+  rerender(<main tabIndex={-1}/>);
+  await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
+});
+
+it("shows missing and late flags in the detail when reported",async()=>{
+  const flagged={...item,submissionStatus:{...item.submissionStatus!,state:"not_submitted" as const,isMissing:true,isLate:true}};
+  render(<AssignmentRow assignment={flagged} timeZone="UTC"/>);
+  await userEvent.click(screen.getByRole("button",{name:"View Homework 3 details"}));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Not submitted");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Missing");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Late");
 });

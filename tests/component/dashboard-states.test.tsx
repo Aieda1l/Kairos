@@ -8,12 +8,13 @@ import ErrorBoundary from "@/app/(dashboard)/error";
 
 it("renders a safe loading state",()=>{
   render(<Loading/>);
-  expect(screen.getByLabelText("Loading assignments")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(/loading your workspace/i);
 });
 
 it("renders an actionable safe error",()=>{
   render(<ErrorBoundary error={new Error("secret raw exception")} reset={()=>{}}/>);
   expect(screen.getByRole("button",{name:"Retry"})).toBeInTheDocument();
+  expect(screen.getByRole("link",{name:/support/i})).toHaveAttribute("href","/support");
   expect(screen.queryByText(/secret raw/)).not.toBeInTheDocument();
 });
 

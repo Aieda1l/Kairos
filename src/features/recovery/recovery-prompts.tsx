@@ -18,10 +18,12 @@ function Notice({notice,onRetry}:{notice:RecoveryNotice;onRetry?:(key:string)=>v
   if(dismissed)return null;
   const labels:Record<RecoveryNotice['action'],string>={connect:'Connect','verify-extension':'Verify extension','sign-in-and-retry':'Sign in and retry',retry:'Retry',reconnect:'Reconnect',recreate:'Review recreation'};
   const label=notice.key==='resume'?'Resume setup':notice.href==='/support'?'Recovery and support':labels[notice.action];
-  return <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+  return <div role="status" className="flex flex-col items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm sm:flex-row sm:items-center">
     <p className="min-w-0 flex-1">{notice.message}</p>
-    {notice.href?<a className="inline-flex min-h-11 items-center underline underline-offset-4" href={notice.href}>{label}</a>:onRetry&&<Button variant="secondary" disabled={waiting} onClick={()=>void onRetry(notice.key)}>{label}</Button>}
-    <Button variant="ghost" aria-label="Dismiss guidance" onClick={()=>setDismissed(true)}>Dismiss</Button>
+    <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+      {notice.href?<a className="inline-flex min-h-11 items-center underline underline-offset-4" href={notice.href}>{label}</a>:onRetry&&<Button variant="secondary" disabled={waiting} onClick={()=>void onRetry(notice.key)}>{label}</Button>}
+      <Button variant="ghost" aria-label="Dismiss guidance" onClick={()=>setDismissed(true)}>Dismiss</Button>
+    </div>
   </div>;
 }
 export function RecoveryPrompts({notices,onRetry}:{notices:RecoveryNotice[];onRetry?:(key:string)=>void|Promise<void>}){

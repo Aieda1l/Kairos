@@ -69,3 +69,13 @@ it("keeps accepted data after storage abort and publishes a fresh lifecycle",asy
   await waitFor(()=>expect(fake.events).toEqual(["acquired","retired","clear","acquired"]));expect(await fake.store.read()).toEqual(fake.before);expect(fetch).not.toHaveBeenCalled();expect(screen.queryByText(/Guest data cleared/)).not.toBeInTheDocument();
   await act(async()=>fake.notify());
 });
+
+it("allows cancelling a named replacement preview without changing data and restores focus",async()=>{
+  const fake=setup(),input=await screen.findByLabelText("Import guest backup");
+  await userEvent.upload(input,file(backup()));
+  const preview=screen.getByRole("region",{name:"Backup replacement preview"});
+  expect(preview).toHaveTextContent(/1 source.*0 courses.*1 assignment.*1 status/i);
+  await userEvent.click(screen.getByRole("button",{name:"Cancel import"}));
+  expect(input).toHaveFocus();expect(fake.store.replaceDataset).not.toHaveBeenCalled();expect(await fake.store.read()).toEqual(fake.before);
+  expect(screen.getByRole("button",{name:"Clear guest data"})).toBeVisible();expect(screen.queryByRole("button",{name:"Delete my account"})).not.toBeInTheDocument();
+});

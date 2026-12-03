@@ -27,3 +27,14 @@ vi.mock("@/lib/platform/source-api-runtime",async importOriginal=>{
 
   return {...actual,getSourceRouteRuntime,resolveSourceApiRuntime};
 });
+
+// jsdom does not implement the native dialog top layer or Escape cancellation.
+if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+    this.addEventListener("keydown", event => {
+      if (event.key === "Escape") this.dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
+  };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+}

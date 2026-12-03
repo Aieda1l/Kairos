@@ -15,7 +15,9 @@ test("connects feed and Ed without extension or account, verifies deliberately, 
   await page.getByRole("button",{name:"Sync Ed",exact:true}).click();await expect(page.getByText(/Ed sync complete/)).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   expect(await page.content()).not.toContain("fixture-guest-ed-token-never-echo");
-  await page.getByRole("link",{name:"Assignments",exact:true}).click();await expect(page.getByRole("button",{name:"View Ed Dated Lesson details",exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"View Fixture Homework details",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Open navigation",exact:true}).click();
+  await page.getByRole("dialog",{name:"Navigation",exact:true}).getByRole("link",{name:"Assignments",exact:true}).click();
+  await expect(page.getByRole("button",{name:"View Ed Dated Lesson details",exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"View Fixture Homework details",exact:true})).toBeVisible();
   await page.reload();await expect(page.getByRole("button",{name:"View Ed Dated Lesson details",exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"View Fixture Homework details",exact:true})).toBeVisible();
   expect(capture.forbidden).toEqual([]);expect((await context.cookies()).some(c=>c.name.includes("authjs")||c.name.includes("session-token"))).toBe(false);
   const ids=capture.requests.filter(r=>r.path.endsWith("/feed")).map(r=>JSON.parse(r.body!).requestId);expect(ids).toHaveLength(2);expect(new Set(ids).size).toBe(2);

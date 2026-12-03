@@ -21,7 +21,7 @@ test("connects Ed, selects courses, and syncs dated and undated lessons without 
 
   await page.goto("/sources");
   await waitForAppHydration(page);
-  const edCard=page.locator("section").filter({has:page.getByRole("heading",{name:"Ed",exact:true})});
+  const edCard=page.getByRole("region",{name:"Ed",exact:true});
   const tokenInput=edCard.getByLabel("Ed API token");
   await tokenInput.fill(token);
   await edCard.getByRole("button",{name:"Test connection"}).click();

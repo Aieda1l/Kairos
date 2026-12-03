@@ -2,11 +2,12 @@
 import {getRecoveryNotice,readRecoveryBody,recoveryFromResponse,type RecoveryNotice} from "@/lib/recovery/presentation";
 import {syncAllAdmissionSchema,type SyncAllAdmission,type SyncAllStep} from "@/lib/sync-all/types";
 
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import {RefreshCw} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Alert} from "@/components/ui/alert";
+import {PageHeading} from "@/components/ui/page-heading";
 import {useSubmissionStatusSync} from "@/features/submission-status/submission-status-provider";
 import {useGradescope} from "@/features/gradescope/gradescope-provider";
 import {useEd,type EdSyncAttemptResult} from "@/features/ed/ed-provider";
@@ -23,7 +24,8 @@ async function responseMessage(response:Response,fallback:string):Promise<string
 
 export function ConnectedSourceSyncControls({
   canvasConnected,
-}:{canvasConnected:boolean}){
+  heading,
+}:{canvasConnected:boolean;heading?:{title:string;description?:ReactNode}}){
   const router=useRouter();
   const submission=useSubmissionStatusSync();
   const gradescope=useGradescope();
@@ -60,7 +62,7 @@ export function ConnectedSourceSyncControls({
     (Boolean(gradescope.connection)&&gradescope.phase==="syncing")||
     (Boolean(ed.connection)&&ed.phase==="syncing");
 
-  if(!hasAnySource)return null;
+  if(!hasAnySource&&!heading)return null;
 
   const sourceWarnings=[
     ...Object.entries(stepErrors).filter(([step])=>step!=='calendars').map(([step,message])=>{
@@ -156,29 +158,35 @@ export function ConnectedSourceSyncControls({
   }
 
   const syncing=running||sourceBusy;
-
-  return <div className="flex flex-wrap items-start gap-3">
-    <Button
+  const action=hasAnySource?<Button
       type="button"
       disabled={syncing||retryWaiting}
       onClick={()=>void syncAll()}
     >
       <RefreshCw size={17} className={syncing?"animate-spin":""} aria-hidden="true"/>
       {syncing?"Syncing…":"Sync All"}
-    </Button>
-    {admissionError&&<Alert className="basis-full">{admissionError.message}</Alert>}
+    </Button>:null;
+  const feedback=<>
+    {admissionError&&<Alert className="basis-full bg-[var(--surface)]">{admissionError.message}</Alert>}
     {edAttempt?.status==='completed'&&(
-      <p role="status" className="basis-full text-sm text-[var(--muted)]">Ed sync complete.</p>
+      <p role="status" className="basis-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--muted)]">Ed sync complete.</p>
     )}
     {sourceWarnings.length>0&&(
-      <Alert className="basis-full">
+      <Alert className="basis-full bg-[var(--surface)]">
         {sourceWarnings.join(" · ")}
       </Alert>
     )}
     {calendarWarnings.length>0&&(
-      <Alert className="basis-full">
+      <Alert className="basis-full bg-[var(--surface)]">
         {calendarWarnings.join(" · ")}
       </Alert>
     )}
+  </>;
+
+  if(heading)return <div className="space-y-4">
+    <PageHeading title={heading.title} description={heading.description} actions={action}/>
+    <div className="space-y-3">{feedback}</div>
   </div>;
+
+  return <div className="flex flex-wrap items-start gap-3">{action}{feedback}</div>;
 }

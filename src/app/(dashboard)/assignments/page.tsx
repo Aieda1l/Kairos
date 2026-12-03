@@ -1,7 +1,11 @@
+import type {Metadata} from "next";
+import {PageHeading} from "@/components/ui/page-heading";
 import {AssignmentTable} from "@/features/assignments/assignment-table";
 import {D1AssignmentRepository} from "@/lib/db/d1/repositories/assignments";
 import {D1SettingsRepository} from "@/lib/db/d1/repositories/settings";
 import {getSourceRuntimeContext} from "@/lib/platform/source-runtime";
+
+export const metadata:Metadata={title:"All Assignments — Kairos Account"};
 
 export default async function AssignmentsPage(){
   const {db,scope}=await getSourceRuntimeContext();
@@ -10,11 +14,8 @@ export default async function AssignmentsPage(){
     new D1SettingsRepository(db,scope).getTimeZone(),
   ]);
 
-  return <div>
-    <header className="mb-6">
-      <p className="text-sm text-[var(--muted)]">Search and sort every imported deadline</p>
-      <h1 className="text-2xl font-semibold tracking-tight">All Assignments</h1>
-    </header>
+  return <div className="space-y-6">
+    <PageHeading title="All Assignments" description="Search and sort every imported deadline"/>
     <AssignmentTable assignments={assignments} timeZone={timeZone}/>
   </div>;
 }

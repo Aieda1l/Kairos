@@ -7,7 +7,7 @@ test("account-free guest views persist local preferences and use only guest navi
   const guestNavigation=page.waitForURL(/\/guest\/upcoming$/);
   await Promise.all([guestNavigation,page.getByRole("link",{name:"Try without an account"}).click()]);
   await expect(page).toHaveURL(/\/guest\/upcoming$/);
-  await expect(page.getByText("Saved in this browser")).toBeVisible();
+  await expect(page.getByText("Saved in this browser").locator("visible=true")).toBeVisible();
   await expect(page.getByText("No assignments yet")).toBeVisible();
   await page.getByRole("link",{name:"Assignments",exact:true}).click();
   await page.getByLabel("Search",{exact:true}).fill("homework");
@@ -40,10 +40,12 @@ test("guest navigation and loading layout fit a narrow viewport in both themes",
   for(const theme of ["light","dark"]){
     await page.evaluate(value=>document.documentElement.classList.toggle("dark",value==="dark"),theme);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    await page.getByRole("button",{name:"Open navigation"}).click();
     for(const name of ["Upcoming","Calendar","Assignments","Sources","Settings","Use an account"]){
       const target=page.getByRole("link",{name,exact:true});
       await expect(target).toBeVisible();
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
+    await page.getByRole("button",{name:"Close navigation"}).click();
   }
 });

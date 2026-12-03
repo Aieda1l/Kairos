@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type {Metadata} from "next";
 import {PUBLIC_CONTACTS} from "@/lib/public-contacts";
-import {FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {CHROME_WEB_STORE_LISTING_URL,FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {PublicDocument} from "@/components/public-document";
 
 export const metadata:Metadata={
   title:"Privacy — Kairos",
@@ -11,9 +12,7 @@ export const metadata:Metadata={
 
 export default function PrivacyPage(){
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">Privacy</h1>
+    <PublicDocument title="Privacy">
       <p className="mt-3 text-sm text-[var(--muted)]">Updated December 1, 2026</p>
       <div className="mt-6 space-y-8 leading-7 text-[var(--muted)]">
         <section className="space-y-3" aria-labelledby="privacy-purpose">
@@ -48,7 +47,7 @@ export default function PrivacyPage(){
         </section>
         <section className="space-y-3" aria-labelledby="privacy-chromium">
           <h2 id="privacy-chromium" className="text-xl font-semibold text-[var(--foreground)]">Chromium bridge for Canvas and Gradescope</h2>
-          <p>In Chrome and other supported Chromium browsers, Kairos Bridge detects open UW Canvas and Gradescope tabs. It makes read-only requests from the signed-in tabs while Kairos is open. The store build has site access to canvas.uw.edu, www.gradescope.com, and mykairos.me.</p>
+          <p>In Chrome and other supported Chromium browsers, Kairos Bridge detects open UW Canvas and Gradescope tabs. It makes read-only requests from the signed-in tabs while Kairos is open. The build from the <a href={CHROME_WEB_STORE_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">Chrome Web Store</a> has site access to canvas.uw.edu, www.gradescope.com, and mykairos.me.</p>
           <p>The bridge returns tab presence, course and assignment identifiers, normalized submission states, timestamps, late or missing flags, and read-error categories. Gradescope results also include course names and terms, assignment titles and dates, and published grades. Hosted mode saves results to your Kairos account. Guest mode saves results in your browser. The bridge sends no provider passwords, session cookies, authorization headers, or raw authenticated pages to Kairos. It requests no browser history or cookie API access and has no separate advertising or analytics transmission path.</p>
         </section>
         <section className="space-y-3" aria-labelledby="privacy-calendars">
@@ -82,12 +81,6 @@ export default function PrivacyPage(){
           <p>Contact the operator through <Link className="underline underline-offset-4" href="/support">Support</Link> for data requests or <Link className="underline underline-offset-4" href="/security">Security</Link> for sensitive reports. This notice will be updated when practices change; a new Google data use requires disclosure and renewed consent before that use. No fixed support response time or provider approval is promised.</p>
         </section>
       </div>
-      <nav aria-label="Legal and contact" className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
-        <Link href="/terms" className="underline underline-offset-4">Terms</Link>
-        <Link href="/support" className="underline underline-offset-4">Support</Link>
-        <Link href="/security" className="underline underline-offset-4">Security</Link>
-      </nav>
-    </main>
+    </PublicDocument>
   );
 }

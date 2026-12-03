@@ -1,6 +1,8 @@
 "use client";
+import {ConnectionCard} from "@/components/ui/connection-card";
 import {RecoveryPrompts} from '@/features/recovery/recovery-prompts';
 import {getRecoveryNotice} from '@/lib/recovery/presentation';
+import {CHROME_WEB_STORE_LISTING_URL,FIREFOX_ADDON_LISTING_URL} from '@/lib/extension-distribution';
 
 
 import { useState } from "react";
@@ -26,6 +28,7 @@ export function GradescopeSourceCard(){
 
 
   const busy=gradescope.phase==="discovering"||gradescope.phase==="syncing";
+  const lastSuccessfulAt=gradescope.lastSuccessfulAt??gradescope.connection?.lastSyncCompletedAt;
   const statusConnection:SourceConnection|null=gradescope.connection?{
     ...gradescope.connection,
     lastSyncStatus:gradescope.lastSuccessfulAt
@@ -49,18 +52,12 @@ export function GradescopeSourceCard(){
     else await gradescope.syncNow();
   }
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Gradescope</h2>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            Read assignment dates, submission state, and published grades from an open, signed-in Gradescope tab in this browser.
-            Kairos never asks for your Gradescope password.
-          </p>
-        </div>
-        <SourceStatus connection={statusConnection}/>
-      </div>
+    <ConnectionCard title="Gradescope" description="Read assignment dates, submission state, and published grades from an open, signed-in Gradescope tab in this browser. Kairos never asks for your Gradescope password." status={<SourceStatus connection={statusConnection}/>}>
 
+      <p className="text-sm text-[var(--muted)]">
+        Install Kairos Bridge from the <a className="underline" href={CHROME_WEB_STORE_LISTING_URL} target="_blank" rel="noreferrer">Chrome Web Store</a> or from <a className="underline" href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer">Mozilla Add-ons</a>.
+        {" "}Open Gradescope in the same browser profile, sign in, then discover and choose your courses.
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a
           className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-medium"
@@ -120,13 +117,13 @@ export function GradescopeSourceCard(){
         </fieldset>
       )}
 
-      {(gradescope.lastAttemptedAt||gradescope.lastSuccessfulAt)&&(
+      {(gradescope.lastAttemptedAt||lastSuccessfulAt)&&(
         <div className="mt-4 grid gap-1 text-sm text-[var(--muted)]">
           {gradescope.lastAttemptedAt&&(
             <p>Last attempted {new Date(gradescope.lastAttemptedAt).toLocaleString()}</p>
           )}
-          {gradescope.lastSuccessfulAt&&(
-            <p>Last successful {new Date(gradescope.lastSuccessfulAt).toLocaleString()}</p>
+          {lastSuccessfulAt&&(
+            <p>Last successful {new Date(lastSuccessfulAt).toLocaleString()}</p>
           )}
         </div>
       )}
@@ -141,6 +138,6 @@ export function GradescopeSourceCard(){
       {gradescope.message&&!recovery&&(
         <Alert className="mt-4 border-[var(--danger)]">{gradescope.message}</Alert>
       )}
-    </section>
+    </ConnectionCard>
   );
 }

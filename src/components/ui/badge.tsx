@@ -1,1 +1,14 @@
-import * as React from "react";import {cn} from "@/lib/ui";export function Badge({className,...props}:React.HTMLAttributes<HTMLSpanElement>){return <span className={cn("inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-medium",className)} {...props}/>;}
+import type { HTMLAttributes } from "react";
+import { cn } from "@/lib/ui";
+
+export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)]",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

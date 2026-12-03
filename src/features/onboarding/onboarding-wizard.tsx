@@ -8,7 +8,7 @@ import {EdSourceCard} from '@/features/sources/ed-source-card';
 import {GradescopeSourceCard} from '@/features/sources/gradescope-source-card';
 import {CalendarDestinations} from '@/features/sources/calendar-destinations';
 import {TimezoneControl} from '@/features/settings/timezone-control';
-import {FirefoxSetupStep} from './firefox-setup-step';
+import {BrowserExtensionStep} from './browser-extension-step';
 import {PrivateDraftProvider,type DraftKind,type PrivateDraftSession} from './private-drafts';
 import {onboardingStateSchema} from '@/lib/onboarding/state';
 import {providerRecoveryMessage} from '@/lib/abuse/client-errors';
@@ -19,7 +19,7 @@ import type {SourceConnection} from '@/lib/assignments/types';
 import type {FirefoxDistribution} from '@/lib/extension-distribution';
 import type {SecretDraft} from '@/lib/onboarding/secret-draft';
 const steps:OnboardingStep[]=['timezone','firefox','canvas','submission-status','gradescope','ed','calendars','finish'];
-const titles=['Timezone','Firefox','Canvas','Submission status','Gradescope','Ed','Calendar destinations','Finish'];
+const titles=['Timezone','Browser extension','Canvas','Submission status','Gradescope','Ed','Calendar destinations','Finish'];
 class SetupRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
 async function request(path:string,method='GET',body?:unknown):Promise<Record<string,unknown>>{
   const response=await fetch(path,{method,cache:'no-store',...(body===undefined?{}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)})});
@@ -44,7 +44,7 @@ export function OnboardingWizard({initialState,initialTimeZone,canvasConnection,
     if(sequence===metadataSequence.current&&Array.isArray(body.drafts))setSaved(body.drafts.flatMap(item=>item&&typeof item==='object'&&'kind' in item&&['canvas','ed','caldav'].includes(String(item.kind))?[item.kind as DraftKind]:[]));
   }
   useEffect(()=>{const sequence=metadataSequence;void refreshMetadata().catch(()=>setError('Saved input availability could not be loaded. Try again.'));return ()=>{sequence.current++;};},[]);
-  useEffect(()=>{heading.current?.focus();},[state.currentStep]);
+  useEffect(()=>{heading.current?.focus();},[state.currentStep,state.status]);
   async function patch(command:OnboardingCommand){
     if(conflicted.current)throw new Error('Setup progress changed. Reload saved progress before continuing.');
     try{
@@ -117,11 +117,11 @@ export function OnboardingWizard({initialState,initialTimeZone,canvasConnection,
   if(state.status==='completed')return <section><h1 className="text-2xl font-semibold">Setup complete</h1><a href="/upcoming" className="inline-flex min-h-11 items-center underline">Go to Upcoming</a></section>;
   if(state.status==='deferred')return <section><h1 className="text-2xl font-semibold">Setup saved for later</h1><p className="my-4">Resume where you left off. Every integration is optional.</p><Button disabled={busy} onClick={()=>void run(async()=>{await patch({type:'resume'});})}>Resume setup</Button>{errorPanel}</section>;
   return <PrivateDraftProvider value={session}><div className="max-w-3xl">
-    <header className="mb-6"><p className="text-sm text-[var(--muted)]">Step {index+1} of 8 · Optional setup</p><h1 ref={heading} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight">Welcome to Kairos</h1><p className="mt-2 text-[var(--muted)]">Connect what you use, or skip every integration and start with Upcoming.</p></header>
-    <ol aria-label="Setup steps" className="mb-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--muted)]">{steps.map((step,i)=><li key={step} aria-current={state.currentStep===step?'step':undefined}>{i+1}. {titles[i]}</li>)}</ol>
+    <header className="mb-6"><p className="text-sm text-[var(--muted)]">Step {index+1} of 8 · Optional setup</p><h1 ref={heading} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight">Set up: {titles[index]}</h1><p className="mt-2 text-[var(--muted)]">Connect what you use, or skip every integration and start with Upcoming.</p></header>
+    <ol aria-label="Setup steps" className="mb-6 flex flex-wrap gap-2 text-sm text-[var(--muted)]">{steps.map((step,i)=><li key={step} aria-current={state.currentStep===step?'step':undefined} className={state.currentStep===step?'rounded-full bg-[var(--accent)] px-3 py-1 font-medium text-[var(--accent-foreground)]':'rounded-full border border-[var(--border)] px-3 py-1'}>{i+1}. {titles[i]}</li>)}</ol>
     <fieldset disabled={busy} className="min-w-0">
       {state.currentStep==='timezone'&&<section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><h2 className="mb-4 text-lg font-semibold">Timezone</h2><TimezoneControl value={timeZone} onChange={setTimeZone}/></section>}
-      {state.currentStep==='firefox'&&<FirefoxSetupStep distribution={distribution}/>}
+      {state.currentStep==='firefox'&&<BrowserExtensionStep distribution={distribution}/>}
       {state.currentStep==='canvas'&&<CanvasSourceCard connection={canvasConnection} onConnected={async()=>{await progress();router.refresh();}}/>}
       {state.currentStep==='submission-status'&&<section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><h2 className="text-lg font-semibold">Submission status</h2><p className="my-3 text-sm text-[var(--muted)]">Optionally refresh Canvas submission status with Kairos Bridge and an open, signed-in Canvas tab in this browser.</p><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Enable browser submission refresh</label></section>}
       {state.currentStep==='gradescope'&&<GradescopeSourceCard/>}

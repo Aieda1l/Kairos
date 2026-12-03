@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type {Metadata} from "next";
 import {PUBLIC_CONTACTS} from "@/lib/public-contacts";
-import {FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {CHROME_WEB_STORE_LISTING_URL,FIREFOX_ADDON_LISTING_URL} from "@/lib/extension-distribution";
+import {PublicDocument} from "@/components/public-document";
 
 export const metadata:Metadata={
   title:"Support — Kairos",
@@ -11,9 +12,7 @@ export const metadata:Metadata={
 
 export default function SupportPage(){
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">Support</h1>
+    <PublicDocument title="Support">
       <div className="mt-6 space-y-6 leading-7 text-[var(--muted)]">
         <section className="space-y-3" aria-labelledby="support-guest">
           <h2 id="support-guest" className="text-xl font-semibold text-[var(--foreground)]">Guest storage and recovery</h2>
@@ -31,7 +30,7 @@ export default function SupportPage(){
         <section className="space-y-3" aria-labelledby="support-access">
           <h2 id="support-access" className="text-xl font-semibold text-[var(--foreground)]">Sign-in and connections</h2>
           <p>Use Google or Microsoft for your Kairos identity. Calendar connections are optional and managed in Sources. The Canvas connector supports canvas.uw.edu. Account or administrator restrictions can prevent provider access.</p>
-          <p>For Canvas submission status and Gradescope sync, install Kairos Bridge from the <a href="https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege" target="_blank" rel="noreferrer" className="underline underline-offset-4">Chrome Web Store</a> for desktop Chrome 120+ or from <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">Mozilla Add-ons</a> for desktop Firefox 140+.</p>
+          <p>For Canvas submission status and Gradescope sync, install Kairos Bridge from the <a href={CHROME_WEB_STORE_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">Chrome Web Store</a> for desktop Chrome 120+ or from <a href={FIREFOX_ADDON_LISTING_URL} target="_blank" rel="noreferrer" className="underline underline-offset-4">Mozilla Add-ons</a> for desktop Firefox 140+.</p>
           <p>For stale coursework, check the official source and try its manual sync. A failed or partial sync preserves previously known data. For iCloud, create a writable calendar named Kairos before connecting with an Apple app-specific password.</p>
         </section>
         <section className="space-y-3" aria-labelledby="support-data">
@@ -40,12 +39,6 @@ export default function SupportPage(){
           <p>If you cannot sign in or need access, correction, or deletion help, describe the request by email. Account ownership may need to be verified without asking for passwords or tokens. Account deletion does not automatically erase support correspondence.</p>
         </section>
       </div>
-      <nav aria-label="Legal and contact" className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
-        <Link href="/terms" className="underline underline-offset-4">Terms</Link>
-        <Link href="/support" className="underline underline-offset-4">Support</Link>
-        <Link href="/security" className="underline underline-offset-4">Security</Link>
-      </nav>
-    </main>
+    </PublicDocument>
   );
 }
