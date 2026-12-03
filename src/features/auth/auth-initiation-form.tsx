@@ -55,6 +55,7 @@ export function AuthInitiationForm({siteKey,returnTo,action,verificationPreview=
 
     let currentSize: 'compact' | 'flexible' | undefined;
     let active = true;
+    let resizeFrame: number | undefined;
 
     const removeWidget = () => {
       if (!id.current) return;
@@ -62,9 +63,9 @@ export function AuthInitiationForm({siteKey,returnTo,action,verificationPreview=
       id.current = null;
     };
 
-    const renderWidget = (width: number) => {
+    const renderWidget = () => {
       // Cloudflare's horizontal widget requires at least 300 CSS pixels.
-      const size = width >= 300 ? 'flexible' : 'compact';
+      const size = container.getBoundingClientRect().width >= 300 ? 'flexible' : 'compact';
       if (size === currentSize) return;
       if (currentSize) {
         removeWidget();
@@ -95,14 +96,20 @@ export function AuthInitiationForm({siteKey,returnTo,action,verificationPreview=
       }
     };
 
-    renderWidget(container.getBoundingClientRect().width);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entry]) => {
-      if (active) renderWidget(entry.contentRect.width);
+    renderWidget();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (resizeFrame !== undefined) return;
+      // Replacing the iframe changes the observed container's height.
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = undefined;
+        renderWidget();
+      });
     });
     observer?.observe(container);
     return () => {
       active = false;
       observer?.disconnect();
+      if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
       removeWidget();
     };
   },[configured,ready,refresh,siteKey,handleLoadError,verificationPreview]);
