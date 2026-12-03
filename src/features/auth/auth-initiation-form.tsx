@@ -78,7 +78,7 @@ export function AuthInitiationForm({siteKey,returnTo,action,verificationPreview=
         id.current = api.render(container, {
           sitekey: siteKey,
           action: PUBLIC_AUTH_CHALLENGE_ACTION,
-          appearance: verificationPreview ? 'always' : 'interaction-only',
+          appearance: 'always',
           size,
           'response-field': false,
           callback: (value: string) => { setFailure(null); setToken(value); },
@@ -112,7 +112,7 @@ export function AuthInitiationForm({siteKey,returnTo,action,verificationPreview=
       if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
       removeWidget();
     };
-  },[configured,ready,refresh,siteKey,handleLoadError,verificationPreview]);
+  },[configured,ready,refresh,siteKey,handleLoadError]);
 
   let status = verificationPreview ? 'Complete the verification check.' : 'Complete verification to continue.';
   if (!configured) status = 'Human verification is unavailable. Please try again later.';
