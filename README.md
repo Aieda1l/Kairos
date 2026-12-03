@@ -19,7 +19,7 @@ In **Sources**, connect the tools you use.
 | Gradescope | Assignments, submission status, and published grades | Open a signed-in Gradescope tab with Kairos Bridge, then discover and select your courses. |
 | Ed | Lessons, due dates, and completion status | Add a personal Ed API token, then select your courses. |
 
-Install Kairos Bridge for desktop Firefox from [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/). For Chrome or Edge, see the [unpacked development build guide](extension/chromium/README.md). Keep the provider tab open in the same browser profile as Kairos.
+Install Kairos Bridge for desktop Chrome from the [Chrome Web Store](https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege) or for desktop Firefox from [Mozilla Add-ons](https://addons.mozilla.org/en-US/firefox/addon/kairos-bridge/). Keep the provider tab open in the same browser profile as Kairos.
 
 ## Local development
 

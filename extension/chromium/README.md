@@ -1,5 +1,7 @@
 # Kairos Bridge for Chromium
 
+Install Kairos Bridge for desktop Chrome from the [Chrome Web Store](https://chromewebstore.google.com/detail/kairos-bridge/cmpgedbkjlmjkoakomfcfmflcaeikege).
+
 Build the unpacked desktop development extension with `npm run build:chromium-extension`. In Chrome or Edge, open the extensions page, enable Developer mode and choose **Load unpacked**. Select `artifacts/chromium-extension`.
 
 Keep a signed-in tab on `canvas.uw.edu` or `www.gradescope.com` open in the same browser profile as Kairos. For Canvas, run a submission-status sync. For Gradescope, discover courses, save your selection, then sync. Kairos Bridge 0.6.0 adds Gradescope to the Chromium build.
