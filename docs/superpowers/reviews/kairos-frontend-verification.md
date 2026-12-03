@@ -66,7 +66,7 @@ Verification ran on native Windows. The Kairos Docker verifier and Ubuntu WSL di
 
 ### Hosted preview verification widget
 
-The preview initially displayed the verification-unavailable state because Turnstile was unconfigured. It now uses a managed widget restricted to `preview.mykairos.me` and shows the widget on load in verification preview mode. Google and Microsoft sign-in remain disabled pending preview OAuth configuration. Standard sign-in retains the interaction-only widget setting.
+The preview initially displayed the verification-unavailable state because Turnstile was unconfigured. It now uses a managed widget restricted to `preview.mykairos.me` and shows the widget on load in verification preview mode. Google and Microsoft sign-in remain disabled pending preview OAuth configuration. The initial production release used the interaction-only widget setting.
 
 The initial widget release ran `3f41c6a` on Worker version `36e49264-d260-41a4-8c39-efad8c3097fc`. Hosted Chromium verified the compact widget at 375px and 1440px. [Initial widget receipt](../../../artifacts/frontend-redesign/hosted-preview/turnstile-receipt.json)
 

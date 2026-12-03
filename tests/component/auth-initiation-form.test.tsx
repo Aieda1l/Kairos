@@ -20,7 +20,7 @@ describe('shared managed auth initiation widget',()=>{
     render(<AuthInitiationForm siteKey="fixture-site" returnTo="/sources" action={action}/>);
     for(const button of screen.getAllByRole('button'))expect(button).toBeDisabled();
     await waitFor(()=>expect(options.action).toBe('auth_sign_in'));
-    expect(options.appearance).toBe('interaction-only');
+    expect(options.appearance).toBe('always');
     expect(renderWidget).toHaveBeenCalledTimes(1);
     expect(renderWidget.mock.calls[0][0]).toBe(screen.getByRole('group',{name:'Human verification'}));
     act(()=>(options.callback as (value:string)=>void)('fixture-token'));
