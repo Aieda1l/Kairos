@@ -66,25 +66,28 @@ test('direct identity GET and POST routes cannot bypass public initiation',async
   expect(await providerCalls(context)).toBe(before);
 });
 
-test('interactive verification stays above both sign-in buttons on narrow and wide screens',async({page})=>{
+test('interactive verification fills the form when it fits and stays above both sign-in buttons',async({page})=>{
   await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*',route=>route.fulfill({contentType:'application/javascript',body:`
     window.turnstile={render:function(el,o){
-      el.style.position='relative';
       const frame=document.createElement('iframe');frame.title='Controlled verification '+o.action;
-      frame.style.cssText='position:absolute;top:0;left:0;border:0;width:'+(o.size==='compact'?150:300)+'px;height:'+(o.size==='compact'?140:65)+'px';
+      frame.style.cssText='border:0;'+(o.size==='flexible'?'width:100%;min-width:300px;height:65px':'width:150px;height:140px');
+      this.frame=frame;
       el.append(frame);o.callback('fixture-'+'google'+'-'+crypto.randomUUID());
       return o.action;
-    },reset:function(){},remove:function(){}};
+    },reset:function(){},remove:function(){this.frame.remove();}};
   `}));
-  for(const width of [320,768]){
+  await page.setViewportSize({width:320,height:900});
+  await page.goto('/sign-in');await waitForAppHydration(page);
+  const frame=page.getByRole('group',{name:'Human verification'}).locator('iframe');
+  for(const [width,height] of [[320,140],[375,65],[768,65],[1440,65],[320,140]]){
     await page.setViewportSize({width,height:900});
-    await page.goto('/sign-in');await waitForAppHydration(page);
+    await expect(frame).toHaveJSProperty('offsetHeight',height);
     for(const provider of ['Google','Microsoft']){
       const button=page.getByRole('button',{name:'Continue with '+provider,exact:true});
       await expect(button).toBeEnabled();
-      const frame=button.locator('..').locator('iframe');
       const widgetBounds=await frame.boundingBox(),buttonBounds=await button.boundingBox();
       expect(widgetBounds).not.toBeNull();expect(buttonBounds).not.toBeNull();
+      expect(widgetBounds!.width).toBeCloseTo(height===140?150:buttonBounds!.width);
       expect(widgetBounds!.y+widgetBounds!.height+8).toBeLessThanOrEqual(buttonBounds!.y);
       expect(widgetBounds!.x).toBeGreaterThanOrEqual(0);
       expect(widgetBounds!.x+widgetBounds!.width).toBeLessThanOrEqual(width);

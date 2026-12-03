@@ -35,9 +35,9 @@ export default async function SignInPage({searchParams}:SignInPageProps){
     :"Choose the account you want to use for your Kairos identity.";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16">
+    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-4 py-16 sm:px-6">
       <Link href="/" className="text-sm underline underline-offset-4">← Kairos</Link>
-      <Surface variant="solid" className="mt-8 p-6 sm:p-8">
+      <Surface variant="solid" className="mt-8 px-4 py-6 sm:p-8">
       <PageHeading title="Sign in to Kairos" description={description}/>
       {errorMessage&&(
         <p role="alert" className="mt-5 rounded-lg border border-red-400/60 p-4 text-sm">

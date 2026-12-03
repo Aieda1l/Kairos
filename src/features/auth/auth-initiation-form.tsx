@@ -49,26 +49,62 @@ export function AuthInitiationForm({siteKey,returnTo,action,verificationPreview=
     try{return await (action?action(provider,data):submitPublicSignIn(provider,data,{fetch:(...args)=>window.fetch(...args),navigate:url=>window.location.assign(url),origin:window.location.origin}));}finally{refresh();}
   },null);
   useEffect(()=>{
-    const api=widget();if(!configured||!ready||!element.current||!api)return;
-    let widgetId: string | undefined;
-    try {
-      widgetId=api.render(element.current,{
-        sitekey:siteKey,action:PUBLIC_AUTH_CHALLENGE_ACTION,appearance:verificationPreview?"always":"interaction-only",size:"compact",
-        "response-field":false,callback:(value:string)=>{setFailure(null);setToken(value);},"expired-callback":refresh,
-        "error-callback":()=>{setToken("");setFailure("widget");},"timeout-callback":refresh,
-      });
-    } catch {
-      // A failed render leaves no widget to reset.
-    }
-    if (!widgetId) {
-      let active = true;
-      queueMicrotask(() => {
-        if (active) handleLoadError();
-      });
-      return () => { active = false; };
-    }
-    id.current=widgetId;
-    return ()=>{api.remove(widgetId);id.current=null;};
+    const api = widget();
+    const container = element.current;
+    if (!configured || !ready || !container || !api) return;
+
+    let currentSize: 'compact' | 'flexible' | undefined;
+    let active = true;
+
+    const removeWidget = () => {
+      if (!id.current) return;
+      api.remove(id.current);
+      id.current = null;
+    };
+
+    const renderWidget = (width: number) => {
+      // Cloudflare's horizontal widget requires at least 300 CSS pixels.
+      const size = width >= 300 ? 'flexible' : 'compact';
+      if (size === currentSize) return;
+      if (currentSize) {
+        removeWidget();
+        setToken('');
+        setFailure(null);
+      }
+      currentSize = size;
+
+      try {
+        id.current = api.render(container, {
+          sitekey: siteKey,
+          action: PUBLIC_AUTH_CHALLENGE_ACTION,
+          appearance: verificationPreview ? 'always' : 'interaction-only',
+          size,
+          'response-field': false,
+          callback: (value: string) => { setFailure(null); setToken(value); },
+          'expired-callback': refresh,
+          'error-callback': () => { setToken(''); setFailure('widget'); },
+          'timeout-callback': refresh,
+        }) || null;
+      } catch {
+        // A failed render leaves no widget to reset.
+      }
+      if (!id.current) {
+        queueMicrotask(() => {
+          if (active && !id.current) handleLoadError();
+        });
+      }
+    };
+
+    renderWidget(container.getBoundingClientRect().width);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entry]) => {
+      if (active) renderWidget(entry.contentRect.width);
+    });
+    observer?.observe(container);
+    return () => {
+      active = false;
+      observer?.disconnect();
+      removeWidget();
+    };
   },[configured,ready,refresh,siteKey,handleLoadError,verificationPreview]);
 
   let status = verificationPreview ? 'Complete the verification check.' : 'Complete verification to continue.';
@@ -78,11 +114,11 @@ export function AuthInitiationForm({siteKey,returnTo,action,verificationPreview=
   else if (token) status = verificationPreview ? 'Verification complete.' : 'Verification complete. Choose either sign-in provider.';
   const signInDisabled=verificationPreview||!token||pending;
 
-  return <form action={submit} className="space-y-3">
+  return <form action={submit} className="@container space-y-3">
     {configured&&<Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={handleReady} onError={handleLoadError}/>}
     {!verificationPreview&&<input type="hidden" name="cf-turnstile-response" value={token}/>}
     <input type="hidden" name="returnTo" value={returnTo}/>
-    {configured&&<div ref={element} role="group" aria-label="Human verification" className="relative mx-auto h-[140px] w-[150px]"/>}
+    {configured&&<div ref={element} role="group" aria-label="Human verification" className="relative min-h-[140px] w-full @min-[300px]:min-h-[65px] [&_iframe]:mx-auto [&_iframe]:block"/>}
     <p role="status" className={failure ? 'text-sm text-[var(--danger)]' : 'text-sm text-[var(--muted)]'}>{status}</p>
     {failure&&<Button className="w-full" type="button" variant="secondary" onClick={retryVerification}>Retry verification</Button>}
     {state&&<p role="alert" className="text-sm text-[var(--danger)]">{state.message}</p>}

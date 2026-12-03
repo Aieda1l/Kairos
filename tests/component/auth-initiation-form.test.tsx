@@ -11,7 +11,7 @@ vi.mock('next/script', () => ({
     return null;
   },
 }));
-afterEach(()=>{cleanup();vi.unstubAllGlobals();script.fail=false;});
+afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();script.fail=false;});
 describe('shared managed auth initiation widget',()=>{
   it.each(['google','microsoft-entra-id'] as const)('uses one solved token for the selected %s button and resets after rejection',async provider=>{
     let options:Record<string,unknown>={};const reset=vi.fn(),renderWidget=vi.fn((_element,settings)=>{options=settings;return 'widget';});
@@ -33,10 +33,12 @@ describe('shared managed auth initiation widget',()=>{
     for(const button of screen.getAllByRole('button'))expect(button).toBeDisabled();
   });
   it('shows the widget in the verification preview while keeping sign-in disabled after verification',async()=>{
+    vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockReturnValue(new DOMRect(0,0,398,0));
     let options:Record<string,unknown>={};
     vi.stubGlobal('turnstile',{render:vi.fn((_element,settings)=>{options=settings;return 'widget';}),reset:vi.fn(),remove:vi.fn()});
     render(<AuthInitiationForm siteKey="fixture-site" returnTo="/sources" verificationPreview/>);
     await waitFor(()=>expect(options.appearance).toBe('always'));
+    expect(options.size).toBe('flexible');
     act(()=>(options.callback as (value:string)=>void)('fixture-token'));
     expect(screen.getByRole('status')).toHaveTextContent(/^Verification complete\.$/);
     expect(screen.getByRole('button',{name:'Continue with Google'})).toBeDisabled();
