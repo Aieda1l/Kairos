@@ -20,6 +20,7 @@ describe('shared managed auth initiation widget',()=>{
     render(<AuthInitiationForm siteKey="fixture-site" returnTo="/sources" action={action}/>);
     for(const button of screen.getAllByRole('button'))expect(button).toBeDisabled();
     await waitFor(()=>expect(options.action).toBe('auth_sign_in'));
+    expect(options.appearance).toBe('interaction-only');
     expect(renderWidget).toHaveBeenCalledTimes(1);
     expect(renderWidget.mock.calls[0][0]).toBe(screen.getByRole('group',{name:'Human verification'}));
     act(()=>(options.callback as (value:string)=>void)('fixture-token'));
@@ -31,6 +32,17 @@ describe('shared managed auth initiation widget',()=>{
     expect(reset).toHaveBeenCalledWith('widget');
     for(const button of screen.getAllByRole('button'))expect(button).toBeDisabled();
   });
+  it('shows the widget in the verification preview while keeping sign-in disabled after verification',async()=>{
+    let options:Record<string,unknown>={};
+    vi.stubGlobal('turnstile',{render:vi.fn((_element,settings)=>{options=settings;return 'widget';}),reset:vi.fn(),remove:vi.fn()});
+    render(<AuthInitiationForm siteKey="fixture-site" returnTo="/sources" verificationPreview/>);
+    await waitFor(()=>expect(options.appearance).toBe('always'));
+    act(()=>(options.callback as (value:string)=>void)('fixture-token'));
+    expect(screen.getByRole('status')).toHaveTextContent(/^Verification complete\.$/);
+    expect(screen.getByRole('button',{name:'Continue with Google'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Continue with Microsoft'})).toBeDisabled();
+  });
+
   it('expires the shared token for both providers',async()=>{
     let options:Record<string,unknown>={};const reset=vi.fn();
     vi.stubGlobal('turnstile',{render:vi.fn((_element,settings)=>{options=settings;return 'widget';}),reset,remove:vi.fn()});
@@ -87,5 +99,6 @@ describe('shared managed auth initiation widget',()=>{
 it('shows an unavailable state when the public widget configuration is blank',()=>{
   render(<AuthInitiationForm siteKey="  " returnTo="/sources"/>);
   expect(screen.getByRole('status')).toHaveTextContent(/verification is unavailable/i);
+  expect(screen.queryByRole('group',{name:'Human verification'})).not.toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Continue with Google'})).toBeDisabled();
 });
