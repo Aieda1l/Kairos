@@ -67,12 +67,24 @@ async function acquireFromDatabase(db:D1DatabaseLike,scope:UserScope,key:Operati
   if(expected!==undefined&&(!Number.isSafeInteger(expected)||expected<0))throw new OperationControlVersionChangedError();
   const lock=bindLock(db,Object.freeze({userId:scope.userId,operationKey:key,ownerNonce:crypto.randomUUID()}));
   if(expected!==undefined)controlVersions.set(lock,expected);
+  // Canvas submission checks only read from Canvas. A matching, expired request
+  // with no completion claim proves its results never entered the write path.
+  // Replace the nonce in the acquisition itself so a late claim cannot race it.
+  const abandonedCanvasRequest=key==='source:canvas'?` OR (
+    operation_locks.state IN ('running','uncertain') AND operation_locks.stale_at_ms<=${clock}
+    AND (SELECT COUNT(*)=1 AND MIN(CASE WHEN request.kind='canvas_submission'
+      AND request.consumed_at IS NULL AND request.admitted_at_ms IS NOT NULL
+      AND request.control_version=(SELECT version FROM abuse_controls WHERE control_key='provider:canvas')
+      AND julianday(request.expires_at)<julianday('now') THEN 1 ELSE 0 END)=1
+      FROM sync_requests request WHERE request.user_id=operation_locks.user_id
+        AND request.operation_key=operation_locks.operation_key AND request.owner_nonce=operation_locks.owner_nonce)
+  )`:'';
   try{
     const result=await db.prepare(`INSERT INTO operation_locks(user_id,operation_key,owner_nonce,state,started_at_ms,stale_at_ms,not_before_ms)
       SELECT ?,?,?,'running',${clock},${clock}+600000,0 WHERE EXISTS (SELECT 1 FROM abuse_controls WHERE control_key=? AND enabled=1${expected===undefined?"":" AND version=?"})
       ON CONFLICT(user_id,operation_key) DO UPDATE SET owner_nonce=excluded.owner_nonce,state='running',
         started_at_ms=excluded.started_at_ms,stale_at_ms=excluded.stale_at_ms
-      WHERE operation_locks.state='idle' AND operation_locks.not_before_ms<=${clock}`)
+      WHERE operation_locks.not_before_ms<=${clock} AND (operation_locks.state='idle'${abandonedCanvasRequest})`)
       .bind(lock.userId,key,lock.ownerNonce,`provider:${key.split(":")[1]}`,...(expected===undefined?[]:[expected])).run();
     if(!result.success||![0,1].includes(result.meta.changes as number))throw new AbuseStorageUnavailableError();
     if(result.meta.changes===1)return lock;

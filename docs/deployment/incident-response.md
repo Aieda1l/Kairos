@@ -170,6 +170,13 @@ a separate flow.
 
 ## Targeted uncertain-operation recovery
 
+An admitted Canvas deadline or submission sync can replace a stale Canvas owner
+when that exact owner has one expired, unclaimed submission-status request under
+the current provider authorization. The extension only reads from Canvas. The
+new owner nonce fences out late results, and the ordinary provider controls and
+cooldown still apply. Use targeted recovery below for owners with a claimed
+completion or missing evidence of an abandoned submission-status request.
+
 1. Pause the affected provider. Locate the exact affected owner through an
    authorized private inspection; keep its user ID and owner nonce out of logs.
 2. Establish that all prior server/browser work has stopped. Inspect remote
