@@ -38,7 +38,6 @@ export function CanvasSourceCard({connection:initial,onConnected}:{connection:So
     if(!response.ok){
       const notice=recoveryFromResponse(body,response,'canvas');
       if(notice?.retryAfterSeconds)retryUntil.current=Date.now()+notice.retryAfterSeconds*1000;
-      if(body.code==='SYNC_RECOVERY_REQUIRED')retryUntil.current=Infinity;
       throw new RecoveryRequestError(notice,'Canvas request failed. Previously saved data was kept.');
     }
     return body;
@@ -88,7 +87,7 @@ export function CanvasSourceCard({connection:initial,onConnected}:{connection:So
     setRecovery(notice);setError(notice?'':fallback);
   }
   async function sync(){
-    if(busy||Date.now()<retryUntil.current||connection?.lastErrorCode==='SYNC_RECOVERY_REQUIRED')return;
+    if(busy||Date.now()<retryUntil.current)return;
     retryAction.current='sync';setBusy('sync');setRecovery(null);setError('');
     try{setSummary(await call('/api/sources/canvas/sync',true) as SyncSummary);router.refresh();}
     catch(error){failed(error,'Canvas sync failed. Previously saved data was kept.');}

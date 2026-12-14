@@ -1,4 +1,5 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
+import {readFileSync} from "node:fs";
 import {openD1TestDatabase} from "../helpers/d1-test-db";
 import {enforceBudget} from "@/lib/abuse/guard";
 import type {AbuseRuntime,RateSubject} from "@/lib/abuse/types";
@@ -108,6 +109,85 @@ const bridges=[
   {provider:"gradescope",start:"sources/gradescope/discover/start",complete:"sources/gradescope/discover/complete",kind:"gradescope_discovery",payload:(id:string)=>({requestId:id,protocolVersion:1,courses:[],errorCode:null})},
   {provider:"gradescope",start:"sources/gradescope/sync/start",complete:"sources/gradescope/sync/complete",kind:"gradescope_sync",payload:(id:string)=>({requestId:id,batches:[],batchErrorCode:"EXTENSION_UNAVAILABLE"})},
 ] as const;
+describe("abandoned Canvas submission requests",()=>{
+  const canvas=bridges[0];
+  const ageLock=()=>test.sqlite.prepare("UPDATE operation_locks SET stale_at_ms=started_at_ms WHERE operation_key='source:canvas'").run();
+  const expireRequest=(id:string)=>test.sqlite.prepare("UPDATE sync_requests SET expires_at='2000-01-01T00:00:00.000Z' WHERE request_id=?").run(id);
+  const canvasLock=()=>test.sqlite.prepare("SELECT * FROM operation_locks WHERE operation_key='source:canvas'").get() as {owner_nonce:string;state:string};
+
+  it.each([false,true])("replaces an expired unclaimed request, including after a late callback=%s",async lateCallback=>{
+    const started=await call(canvas.start);
+    expect(started.status).toBe(200);
+    const {requestId}=await started.json();
+    ageLock();
+    expireRequest(requestId);
+    if(lateCallback)expect((await call(canvas.complete,canvas.payload(requestId))).status).toBe(409);
+    const previous=canvasLock();
+    const savedCredentials=test.sqlite.prepare("SELECT * FROM source_credentials").all();
+
+    const starts=await Promise.all([call(canvas.start),call(canvas.start)]);
+    expect(starts.map(response=>response.status).sort()).toEqual([200,409]);
+    const next=await starts.find(response=>response.ok)!.json();
+    expect(next.requestId).not.toBe(requestId);
+    const active=canvasLock();
+    expect(active.owner_nonce).not.toBe(previous.owner_nonce);
+
+    expect((await call(canvas.complete,canvas.payload(requestId))).status).toBe(409);
+    expect(canvasLock()).toEqual(active);
+    expect(test.sqlite.prepare("SELECT consumed_at FROM sync_requests WHERE request_id=?").get(requestId)).toEqual({consumed_at:null});
+    expect((await call(canvas.complete,canvas.payload(next.requestId))).status).toBe(200);
+    expect(canvasLock()).toMatchObject({state:"idle"});
+    expect(test.sqlite.prepare("SELECT * FROM source_credentials").all()).toEqual(savedCredentials);
+    expect(upstream).toBe(0);
+  });
+
+  it("lets deadline sync use the same lock and keeps expired submission results out",async()=>{
+    const response=await call(canvas.start);
+    expect(response.status).toBe(200);
+    const {requestId}=await response.json();
+    ageLock();
+    expireRequest(requestId);
+    const previous=canvasLock();
+    const feed=readFileSync(new URL("../fixtures/canvas/valid.ics",import.meta.url),"utf8");
+    const feedFetch=vi.fn(async()=>new Response(feed,{headers:{"content-type":"text/calendar"}}));
+    vi.stubGlobal("fetch",feedFetch);
+    const deadlineRoute=await loadRoute("sources/canvas/sync");
+    const deadlineRequest=request("sources/canvas/sync");
+    deadlineRequest.headers.set("x-kairos-calendar-sync","defer");
+
+    const synced=await deadlineRoute.POST(deadlineRequest);
+    expect(synced.status).toBe(200);
+    expect(await synced.json()).toMatchObject({inserted:1});
+    expect(feedFetch).toHaveBeenCalledTimes(1);
+    const settled=canvasLock();
+    expect(settled.state).toBe("idle");
+    expect(settled.owner_nonce).not.toBe(previous.owner_nonce);
+    expect((await call(canvas.complete,canvas.payload(requestId))).status).toBe(409);
+    expect(canvasLock()).toEqual(settled);
+    expect((await call(canvas.start)).status).toBe(200);
+  });
+
+  it.each(["live request","fresh owner","claimed completion","no bridge evidence","missing admission","changed control","cooldown"])(
+    "preserves the existing owner for %s",async scenario=>{
+      const response=await call(canvas.start);
+      expect(response.status).toBe(200);
+      const {requestId}=await response.json();
+      if(scenario!=="fresh owner")ageLock();
+      if(scenario!=="live request")expireRequest(requestId);
+      if(scenario==="claimed completion")test.sqlite.prepare("UPDATE sync_requests SET consumed_at=created_at WHERE request_id=?").run(requestId);
+      if(scenario==="no bridge evidence")test.sqlite.prepare("DELETE FROM sync_requests WHERE request_id=?").run(requestId);
+      if(scenario==="missing admission")test.sqlite.prepare("UPDATE sync_requests SET admitted_at_ms=NULL WHERE request_id=?").run(requestId);
+      if(scenario==="changed control")test.sqlite.exec("UPDATE abuse_controls SET version=version+1 WHERE control_key='provider:canvas'");
+      if(scenario==="cooldown")test.sqlite.exec("UPDATE operation_locks SET not_before_ms=unixepoch()*1000+60000 WHERE operation_key='source:canvas'");
+      const previous=canvasLock();
+
+      expect((await call(canvas.start)).status).toBe(409);
+      expect(canvasLock()).toEqual(previous);
+      expect(upstream).toBe(0);
+    },
+  );
+});
+
 describe("actual upstream route admission",()=>{
   it.each(credentialRoutes)("rejects exhausted shared $provider credential bucket at $path before work",async({provider,path,body})=>{
     await exhaust({class:"credential",userId:scope.userId,provider},10);

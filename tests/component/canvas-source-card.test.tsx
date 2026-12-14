@@ -67,6 +67,21 @@ it.each(['test','connect','sync'] as const)('keeps non-JSON 429 Retry-After on C
   expect(input).toHaveValue('https://canvas.uw.edu/feeds/calendars/fresh.ics');expect(screen.queryByText(/synthetic-private-marker/)).not.toBeInTheDocument();
 });
 
+it('lets a manual deadline sync recheck recovery with the server',async()=>{
+  const user=userEvent.setup();
+  const fetchMock=vi.fn(async()=>Response.json({connectionId:'accepted',inserted:1,updated:0,skipped:0,errors:[],partial:false,completedAt:'2026-10-03T20:00:00Z'}));
+  fetchMock.mockImplementationOnce(async()=>Response.json({code:'SYNC_RECOVERY_REQUIRED'},{status:409}));
+  vi.stubGlobal('fetch',fetchMock);
+  render(<CanvasSourceCard connection={{id:'accepted',kind:'canvas',label:'Canvas',enabled:true,lastSyncStartedAt:null,lastSyncCompletedAt:null,lastSyncStatus:'never',lastErrorCode:null}}/>);
+  const sync=screen.getByRole('button',{name:'Sync Now'});
+
+  await user.click(sync);
+  expect(screen.getByText(/uncertain outcome/)).toBeInTheDocument();
+  await user.click(sync);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(/uncertain outcome/)).not.toBeInTheDocument();
+});
+
 it.each(['test','connect','sync'] as const)('maps a non-JSON Canvas %s 401 to sign-in',async(operation)=>{
   const user=userEvent.setup();vi.stubGlobal('fetch',vi.fn(async()=>new Response(null,{status:401})));
   render(<CanvasSourceCard connection={{id:'accepted',kind:'canvas',label:'Canvas',enabled:true,lastSyncStartedAt:null,lastSyncCompletedAt:null,lastSyncStatus:'never',lastErrorCode:null}}/>);

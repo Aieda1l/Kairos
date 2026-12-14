@@ -222,6 +222,7 @@ export function SubmissionStatusProvider({
   const [recovery,setRecovery]=useState<RecoveryNotice|null>(null);
   const [extensionChecked,setExtensionChecked]=useState(false);
   const blockedUntil=useRef(0);
+  const requiresSettlement=useRef(false);
   const [extensionDetected, setExtensionDetected] = useState(false);
   const [extensionVersion, setExtensionVersion] = useState<string | null>(null);
   const [canvasTabDetected, setCanvasTabDetected] = useState<boolean | null>(null);
@@ -265,8 +266,8 @@ export function SubmissionStatusProvider({
     return promise;
   }, []);
 
-  const syncNow = useCallback(async (options?:SyncAllOptions) => {
-    if (syncInFlightRef.current||Date.now()<blockedUntil.current) return;
+  const syncNow = useCallback(async (options?:SyncAllOptions, automatic=false) => {
+    if (syncInFlightRef.current||Date.now()<blockedUntil.current||(automatic&&requiresSettlement.current)) return;
     setRecovery(null);
     syncInFlightRef.current = true;
     setPhase("syncing");
@@ -317,6 +318,7 @@ export function SubmissionStatusProvider({
         results,
         batchErrorCode,
       }, options);
+      requiresSettlement.current=false;
       const nextState: SubmissionStatusSyncState = {
         lastAttemptedAt: completed.lastAttemptedAt,
         lastSuccessfulAt: completed.lastSuccessfulAt,
@@ -359,7 +361,7 @@ export function SubmissionStatusProvider({
       const notice=error instanceof RecoveryRequestError?error.notice:error instanceof ExtensionBridgeError?getRecoveryNotice(error.code):getRecoveryNotice('SERVICE_UNAVAILABLE');
       setRecovery(notice);
       if(notice?.retryAfterSeconds)blockedUntil.current=Date.now()+notice.retryAfterSeconds*1000;
-      if(notice?.key==='SYNC_RECOVERY_REQUIRED')blockedUntil.current=Infinity;
+      if(notice?.requiresSettlement)requiresSettlement.current=true;
       setMessage(notice?.message??'Submission status sync failed. Previously saved data was kept.');
     } finally {
       syncInFlightRef.current = false;
@@ -385,7 +387,7 @@ export function SubmissionStatusProvider({
         try{
           const extension=await getExtensionInfo();
           if(cancelled || !extension.canvasTabDetected || document.visibilityState!=="visible")return;
-          await syncNow();
+          await syncNow(undefined,true);
         }catch{
           // Readiness failed before any server registration. Manual retry remains available.
         }

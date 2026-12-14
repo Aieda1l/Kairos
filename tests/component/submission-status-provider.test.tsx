@@ -128,6 +128,24 @@ beforeEach(()=>{
 });
 
 describe("SubmissionStatusProvider",()=>{
+  it("lets a manual sync recheck recovery without starting an automatic retry",async()=>{
+    const user=userEvent.setup();
+    const {calls}=installFetch(0);
+    const fetchMock=vi.mocked(fetch);
+    fetchMock.mockImplementationOnce(async()=>Response.json({code:"SYNC_RECOVERY_REQUIRED"},{status:409}));
+    const view=render(<SubmissionStatusProvider enabled automaticEnabled={false} initialSyncState={initialState}><Consumer/></SubmissionStatusProvider>);
+
+    await user.click(screen.getByRole("button",{name:"Manual status sync"}));
+    expect(screen.getByTestId("message")).toHaveTextContent("uncertain outcome");
+    view.rerender(<SubmissionStatusProvider enabled initialSyncState={initialState}><Consumer/></SubmissionStatusProvider>);
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,0));});
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button",{name:"Manual status sync"}));
+    await waitFor(()=>expect(screen.getByTestId("phase")).toHaveTextContent("success"));
+    expect(calls).toMatchObject({start:1,complete:1});
+  });
+
   it("waits for extension readiness before registering automatic work",async()=>{
     let ready!:(info:ExtensionPingResult)=>void;
     pingKairosExtension.mockReturnValue(new Promise<ExtensionPingResult>(resolve=>{ready=resolve;}));
